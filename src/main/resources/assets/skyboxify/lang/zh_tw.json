@@ -1,0 +1,20 @@
+{
+  "options.skyboxify.title": "Skyboxify 設定",
+  "options.skyboxify.enabled": "啟用",
+  "options.skyboxify.enabled.tooltip": "開啟/關閉自訂天空盒渲染。",
+  "options.skyboxify.renderSky": "渲染天空",
+  "options.skyboxify.renderSky.tooltip": "開啟/關閉天空渲染。",
+  "options.skyboxify.renderSunMoon": "渲染太陽與月亮",
+  "options.skyboxify.renderSunMoon.tooltip": "開啟/關閉太陽與月亮渲染。",
+  "options.skyboxify.renderStars": "渲染星星",
+  "options.skyboxify.renderStars.tooltip": "當天空盒資源包啟用且生效時，強制開啟星星渲染。",
+  "options.skyboxify.showOverworldForUnknownDimension": "未知維度顯示主世界天空",
+  "options.skyboxify.showOverworldForUnknownDimension.tooltip": "在未知維度中顯示主世界天空盒。除非天空盒有特別定義，否則不會在地獄/終界顯示。",
+  "options.skyboxify.filteringMode": "過濾模式",
+  "options.skyboxify.filteringMode.tooltip": "變更天空盒渲染時使用的紋理過濾模式。",
+  "options.skyboxify.debug": "除錯模式",
+  "options.skyboxify.debug.tooltip": "啟用除錯日誌與其他除錯功能。",
+  "options.skyboxify.preloadTextures": "[實驗性] 預先載入材質",
+  "options.skyboxify.preloadTextures.tooltip": "在載入資源包時預先載入天空盒圖層材質，而非延遲載入。\n\n注意：目前在 Vulkan 下可能會導致崩潰！",
+  "options.reset": "重設"
+}
