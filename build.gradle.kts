@@ -304,9 +304,6 @@ java {
 
     sourceCompatibility = requiredJava
     targetCompatibility = requiredJava
-    if (!mod.obfuscated) {
-        withSourcesJar()
-    }
 }
 
 tasks {
@@ -364,15 +361,14 @@ tasks {
     }
 
     register<Copy>("buildAndCollect") {
+        description = "Build all versions and export them into build/libs/<version>/"
         group = "build"
 
         if (mod.obfuscated) {
             val remapJar by existing(net.fabricmc.loom.task.RemapJarTask::class)
-            val remapSourcesJar by existing(net.fabricmc.loom.task.RemapSourcesJarTask::class)
-            from(remapJar, remapSourcesJar)
+            from(remapJar)
         } else {
-            val sourcesJar by existing
-            from(jar, sourcesJar)
+            from(jar)
         }
 
         into(rootProject.layout.buildDirectory.file("libs/${mod.version}"))

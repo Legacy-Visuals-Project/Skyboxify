@@ -36,7 +36,7 @@ public class Scrollbar extends Gidget {
 	private final Knob knob;
 	private double scrollY;
 
-	public Scrollbar(int x, int y, int height) {
+	public Scrollbar(final int x, final int y, final int height) {
 		super(new Box(x, y, DEFAULT_WIDTH, height));
 		this.knob = new Knob(x, y, Knob.DEFAULT_HEIGHT);
 		this.scrollY = 0.0;
@@ -59,7 +59,8 @@ public class Scrollbar extends Gidget {
 	public void renderBackground(GuiGraphicsExtractor guiGraphics, int mouseX, int mouseY) {
 		guiGraphics.blitSprite(
 				//? >=1.21.6 {
-				net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED,
+				//~ if >=26.4 'net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED' -> 'net.minecraft.client.gui.GuiPipeline.TEXTURED'
+                net.minecraft.client.gui.GuiPipeline.TEXTURED,
 				 //?} else {
 				/*net.minecraft.client.renderer.RenderType::guiTextured,
 				*///?}
@@ -72,8 +73,8 @@ public class Scrollbar extends Gidget {
 		);
 	}
 
-	public void setScrollY(double scrollY) {
-		this.scrollY = Math.max(Math.min(scrollY, 1.0), 0.0);
+	public void setScrollY(final double scrollY) {
+		this.scrollY = Math.clamp(scrollY, 0.0, 1.0);
 
 		int y = (int) (this.box().height() * this.scrollY);
 		if (y < this.box().top()) {
@@ -111,7 +112,8 @@ public class Scrollbar extends Gidget {
 		public void renderBackground(GuiGraphicsExtractor guiGraphics, int mouseX, int mouseY) {
 			guiGraphics.blitSprite(
 					//? >=1.21.6 {
-					net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED,
+                    //~ if >=26.4 'net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED' -> 'net.minecraft.client.gui.GuiPipeline.TEXTURED'
+                    net.minecraft.client.gui.GuiPipeline.TEXTURED,
 					 //?} else {
 					/*net.minecraft.client.renderer.RenderType::guiTextured,
 					*///?}

@@ -23,7 +23,6 @@
 
 package btw.lowercase.skyboxify.utils;
 
-import net.minecraft.util.Mth;
 import org.joml.Vector3f;
 import org.joml.Vector3fc;
 
@@ -66,7 +65,7 @@ public final class CommonUtils {
         } else {
             final float alphaChange = (maxAlpha - minAlpha) / duration;
             final float result = in ? lastAlpha + alphaChange : lastAlpha - alphaChange;
-            return Mth.clamp(result, minAlpha, maxAlpha);
+            return Math.clamp(result, minAlpha, maxAlpha);
         }
     }
 

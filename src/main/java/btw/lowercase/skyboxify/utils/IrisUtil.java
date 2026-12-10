@@ -27,7 +27,7 @@ package btw.lowercase.skyboxify.utils;
 import btw.lowercase.skyboxify.api.SkyboxifyImpl;
 
 //~ if =26.3 'com.mojang.blaze3d' -> 'com.mojang.renderpearl.api' {
-import com.mojang.renderpearl.api.pipeline.RenderPipeline;
+import com.mojang.blaze3d.pipeline.RenderPipeline;
 //~ }
 
 import java.lang.reflect.Method;

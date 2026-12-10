@@ -26,7 +26,6 @@ package btw.lowercase.skyboxify.skybox.impl.components;
 import btw.lowercase.skyboxify.utils.ParserCodecs;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.JavaOps;
-import net.minecraft.util.Mth;
 import net.minecraft.util.StringRepresentable;
 import org.jetbrains.annotations.NotNull;
 
@@ -60,7 +59,7 @@ public record Weather(List<Condition> conditions) {
             weatherAlpha += thunderStrength;
         }
 
-        return Mth.clamp(weatherAlpha, 0.0F, 1.0F);
+        return Math.clamp(weatherAlpha, 0.0F, 1.0F);
     }
 
     public enum Condition implements StringRepresentable {

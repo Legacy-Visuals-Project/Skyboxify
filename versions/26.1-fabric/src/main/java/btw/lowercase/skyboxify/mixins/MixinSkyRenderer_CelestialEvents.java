@@ -24,15 +24,28 @@
 package btw.lowercase.skyboxify.mixins;
 
 import btw.lowercase.skyboxify.skybox.SkyEvents;
+import btw.lowercase.skyboxify.skybox.state.SkyboxRenderState;
 import com.llamalad7.mixinextras.injector.v2.WrapWithCondition;
 import com.mojang.blaze3d.vertex.PoseStack;
+import net.minecraft.client.Camera;
+import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.SkyRenderer;
+import net.minecraft.client.renderer.state.level.SkyRenderState;
 import net.minecraft.world.level.MoonPhase;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(SkyRenderer.class)
 public abstract class MixinSkyRenderer_CelestialEvents {
+    @Inject(method = "extractRenderState", at = @At("HEAD"))
+    private void skyboxify$extractRenderState(final ClientLevel level, final float tickDelta, final Camera camera, final SkyRenderState state, final CallbackInfo ci) {
+        final SkyboxRenderState skyboxState = new SkyboxRenderState();
+        skyboxState.extract(level, tickDelta);
+        state.setData(SkyboxRenderState.STATE, skyboxState);
+    }
+
     @WrapWithCondition(method = "renderSunMoonAndStars", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/SkyRenderer;renderSun(FLcom/mojang/blaze3d/vertex/PoseStack;)V"))
     private boolean skyboxify$toggleSun(final SkyRenderer instance, final float rainBrightness, final PoseStack poseStack) {
         return SkyEvents.CELESTIAL.invoker().accept(SkyEvents.CelestialType.SUN);

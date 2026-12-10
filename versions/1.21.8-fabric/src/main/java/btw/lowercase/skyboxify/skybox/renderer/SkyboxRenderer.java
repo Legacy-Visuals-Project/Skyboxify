@@ -31,28 +31,28 @@ import com.mojang.blaze3d.pipeline.RenderPipeline;
 import com.mojang.blaze3d.pipeline.RenderTarget;
 import com.mojang.blaze3d.systems.RenderPass;
 import com.mojang.blaze3d.systems.RenderSystem;
-import com.mojang.blaze3d.textures.FilterMode;
-import com.mojang.blaze3d.textures.GpuSampler;
 import com.mojang.blaze3d.textures.GpuTextureView;
 import com.mojang.blaze3d.vertex.VertexFormat;
 import net.minecraft.client.Minecraft;
-import net.minecraft.resources.Identifier;
+import net.minecraft.client.renderer.texture.AbstractTexture;
+import net.minecraft.resources.ResourceLocation;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
 
 import java.util.OptionalDouble;
 import java.util.OptionalInt;
 
-public class SkyExtractor extends FeatureRenderer<SkyExtractor.Submit> {
-    public SkyExtractor(final RenderTarget renderTarget) {
+public class SkyboxRenderer extends FeatureRenderer<SkyboxRenderer.Submit> {
+    public SkyboxRenderer(final RenderTarget renderTarget) {
         super(renderTarget);
     }
 
     @Override
-    protected Submit createSubmit(final Pipeline pipeline, final Geometry geometry, final RenderUniforms uniforms, final Identifier location) {
-        final GpuTextureView textureView = Minecraft.getInstance().getTextureManager().getTexture(location).getTextureView();
-        final GpuBufferSlice dynamicTransforms = RenderSystem.getDynamicUniforms().writeTransform(new Matrix4f(RenderSystem.getModelViewMatrix()).mul(uniforms.rotationMatrix()), uniforms.shaderColor(), new Vector3f(), new Matrix4f());
-        return new Submit(SkyStorage.SKYBOX_PIPELINE.apply(pipeline.blendFunction()), geometry, uniforms, textureView, dynamicTransforms);
+    protected Submit createSubmit(final Pipeline pipeline, final Geometry geometry, final RenderUniforms uniforms, final ResourceLocation location) {
+        final AbstractTexture texture = Minecraft.getInstance().getTextureManager().getTexture(location);
+        texture.setFilter(SkyboxifyImpl.config().filteringMode == FilteringMode.LINEAR, false);
+        final GpuBufferSlice dynamicTransforms = RenderSystem.getDynamicUniforms().writeTransform(new Matrix4f(RenderSystem.getModelViewMatrix()).mul(uniforms.rotationMatrix()), uniforms.shaderColor(), new Vector3f(), new Matrix4f(), 1.0F);
+        return new Submit(SkyStorage.SKYBOX_PIPELINE.apply(pipeline.blendFunction()), geometry, uniforms, texture.getTextureView(), dynamicTransforms);
     }
 
     @Override
@@ -61,9 +61,6 @@ public class SkyExtractor extends FeatureRenderer<SkyExtractor.Submit> {
             final GpuTextureView colorTextureView = this.renderTarget.getColorTextureView();
             final GpuTextureView depthTextureView = this.renderTarget.useDepth ? this.renderTarget.getDepthTextureView() : null;
             assert colorTextureView != null;
-
-            final FilteringMode filteringMode = SkyboxifyImpl.config().filteringMode;
-            final GpuSampler sampler = RenderSystem.getSamplerCache().getClampToEdge(filteringMode == FilteringMode.LINEAR ? FilterMode.LINEAR : FilterMode.NEAREST);
 
             final RenderSystem.AutoStorageIndexBuffer indexBuffer = RenderSystem.getSequentialBuffer(VertexFormat.Mode.QUADS);
             try (final RenderPass pass = RenderSystem.getDevice().createCommandEncoder().createRenderPass(() -> "Sky Feature End Frame", colorTextureView, OptionalInt.empty(), depthTextureView, OptionalDouble.empty())) {
@@ -80,7 +77,7 @@ public class SkyExtractor extends FeatureRenderer<SkyExtractor.Submit> {
                     }
 
                     pass.setUniform("DynamicTransforms", submit.dynamicTransforms);
-                    pass.bindTexture("Sampler0", submit.textureView, sampler);
+                    pass.bindSampler("Sampler0", submit.textureView);
                     if (submit.geometry instanceof StaticGeometry staticGeometry) {
                         pass.drawIndexed(0, 0, staticGeometry.indexCount(), 1);
                     }

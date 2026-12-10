@@ -93,6 +93,7 @@ public final class SkyboxifyImpl implements SkyboxifyApi {
             category.option(option("renderSky", defaults.renderSky, () -> config.renderSky, val -> config.renderSky = val));
             category.option(option("renderSunMoon", defaults.renderSunMoon, () -> config.renderSunMoon, val -> config.renderSunMoon = val));
             category.option(option("renderStars", defaults.renderStars, () -> config.renderStars, val -> config.renderStars = val));
+            category.option(option("renderOccluder", defaults.renderOccluder, () -> config.renderOccluder, val -> config.renderOccluder = val));
             category.option(option("showOverworldForUnknownDimension", defaults.showOverworldForUnknownDimension, () -> config.showOverworldForUnknownDimension, val -> config.showOverworldForUnknownDimension = val));
             category.option(option("filteringMode", defaults.filteringMode, () -> config.filteringMode, val -> config.filteringMode = val));
             category.option(option("debug", defaults.debug, () -> config.debug, val -> config.debug = val));

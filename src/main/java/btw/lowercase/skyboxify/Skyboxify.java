@@ -45,7 +45,19 @@ public final class Skyboxify {
         final SkyboxifyConfig config = impl.getConfig();
         ClientTickEvents.END_LEVEL_TICK.register(skyboxManager::tick);
 
-        SkyEvents.SKY_DISC.register(it -> !config.enabled || config.renderSky);
+        SkyEvents.SKY_DISC.register(type -> {
+            if (config.enabled) {
+                if (!config.renderSky && (type == SkyEvents.DiscType.TOP || type == SkyEvents.DiscType.BOTTOM)) {
+                    return false;
+                }
+
+                if (skyboxManager.isEnabled() && type == SkyEvents.DiscType.OCCLUDER) {
+                    return config.renderOccluder;
+                }
+            }
+
+            return true;
+        });
 
         SkyEvents.CELESTIAL.register(type -> {
             if (config.enabled) {
@@ -63,47 +75,11 @@ public final class Skyboxify {
 
 
         //? >=1.21.4 <1.21.9 {
-		/*SkyEvents.SUNRISE_SUNSET_AFTER.register((bufferSource) -> {
+		/*SkyEvents.SUNRISE_SUNSET_AFTER.register(bufferSource -> {
 			if (skyboxManager.isEnabled()) {
 				bufferSource.endBatch(); // Fix horizon rendering over the skybox
 			}
 		});
 		*///?}
-
-        SkyEvents.EXTRACTION.register((renderer, level, tickDelta) -> {
-            if (skyboxManager.isEnabled()) {
-                skyboxManager.extract(renderer, level, level.dimension().equals(Level.END) ? 0.0F : tickDelta);
-            }
-        });
-
-        SkyEvents.END_SKY_AFTER.register((
-                renderer
-                //? >=26.3
-                , pass
-        ) -> {
-            if (skyboxManager.isEnabled()) {
-                renderer.endFrame(
-                        //? >=26.3
-                        pass
-                );
-            }
-        });
-
-        SkyEvents.SUN_MOON_STARS.register((
-                renderer,
-                isInNether
-                //? >=26.3
-                , pass
-        ) ->  {
-            if (skyboxManager.isEnabled()) {
-                renderer.endFrame(
-                        //? >=26.3
-                        pass
-                );
-                return !isInNether;
-            } else {
-                return true;
-            }
-        });
     }
 }

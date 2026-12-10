@@ -26,41 +26,47 @@ package btw.lowercase.skyboxify.skybox.renderer;
 import btw.lowercase.skyboxify.api.SkyboxifyImpl;
 import btw.lowercase.skyboxify.skybox.SkyStorage;
 import btw.lowercase.skyboxify.utils.FilteringMode;
-import com.mojang.blaze3d.PrimitiveTopology;
 import com.mojang.blaze3d.buffers.GpuBufferSlice;
 import com.mojang.blaze3d.pipeline.RenderPipeline;
 import com.mojang.blaze3d.pipeline.RenderTarget;
 import com.mojang.blaze3d.systems.RenderPass;
-import com.mojang.blaze3d.systems.RenderPassDescriptor;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.textures.FilterMode;
 import com.mojang.blaze3d.textures.GpuSampler;
 import com.mojang.blaze3d.textures.GpuTextureView;
+import com.mojang.blaze3d.vertex.VertexFormat;
 import net.minecraft.client.Minecraft;
 import net.minecraft.resources.Identifier;
-import org.joml.Vector4f;
-import org.jspecify.annotations.NonNull;
+import org.joml.Matrix4f;
+import org.joml.Vector3f;
 
-public class SkyExtractor extends FeatureRenderer<SkyExtractor.Submit> {
-    public SkyExtractor(final RenderTarget renderTarget) {
+import java.util.OptionalDouble;
+import java.util.OptionalInt;
+
+public class SkyboxRenderer extends FeatureRenderer<SkyboxRenderer.Submit> {
+    public SkyboxRenderer(final RenderTarget renderTarget) {
         super(renderTarget);
     }
 
     @Override
     protected Submit createSubmit(final Pipeline pipeline, final Geometry geometry, final RenderUniforms uniforms, final Identifier location) {
         final GpuTextureView textureView = Minecraft.getInstance().getTextureManager().getTexture(location).getTextureView();
-        return new Submit(SkyStorage.SKYBOX_PIPELINE.apply(pipeline.blendFunction()), geometry, uniforms, textureView);
+        final GpuBufferSlice dynamicTransforms = RenderSystem.getDynamicUniforms().writeTransform(new Matrix4f(RenderSystem.getModelViewMatrix()).mul(uniforms.rotationMatrix()), uniforms.shaderColor(), new Vector3f(), new Matrix4f());
+        return new Submit(SkyStorage.SKYBOX_PIPELINE.apply(pipeline.blendFunction()), geometry, uniforms, textureView, dynamicTransforms);
     }
 
     @Override
     public void endFrame() {
         if (!this.submits.isEmpty()) {
-            final RenderSystem.AutoStorageIndexBuffer indexBuffer = RenderSystem.getSequentialBuffer(PrimitiveTopology.QUADS);
+            final GpuTextureView colorTextureView = this.renderTarget.getColorTextureView();
+            final GpuTextureView depthTextureView = this.renderTarget.useDepth ? this.renderTarget.getDepthTextureView() : null;
+            assert colorTextureView != null;
 
             final FilteringMode filteringMode = SkyboxifyImpl.config().filteringMode;
             final GpuSampler sampler = RenderSystem.getSamplerCache().getClampToEdge(filteringMode == FilteringMode.LINEAR ? FilterMode.LINEAR : FilterMode.NEAREST);
 
-            try (final RenderPass pass = RenderSystem.getDevice().createCommandEncoder().createRenderPass(this.createPassDescriptor())) {
+            final RenderSystem.AutoStorageIndexBuffer indexBuffer = RenderSystem.getSequentialBuffer(VertexFormat.Mode.QUADS);
+            try (final RenderPass pass = RenderSystem.getDevice().createCommandEncoder().createRenderPass(() -> "Sky Feature End Frame", colorTextureView, OptionalInt.empty(), depthTextureView, OptionalDouble.empty())) {
                 RenderSystem.bindDefaultUniforms(pass);
                 for (final Submit submit : this.submits) {
                     if (submit.geometry.isClosed()) {
@@ -69,15 +75,14 @@ public class SkyExtractor extends FeatureRenderer<SkyExtractor.Submit> {
 
                     pass.setPipeline(submit.pipeline);
                     if (submit.geometry instanceof StaticGeometry staticGeometry) {
-                        pass.setVertexBuffer(0, staticGeometry.vertexBuffer().slice());
+                        pass.setVertexBuffer(0, staticGeometry.vertexBuffer());
                         pass.setIndexBuffer(indexBuffer.getBuffer(staticGeometry.indexCount()), indexBuffer.type());
                     }
 
-                    final GpuBufferSlice dynamicTransforms = RenderSystem.getDynamicUniforms().writeTransform(RenderSystem.getModelViewMatrixCopy().mul(submit.uniforms.rotationMatrix()), (Vector4f) submit.uniforms.shaderColor());
-                    pass.setUniform("DynamicTransforms", dynamicTransforms);
+                    pass.setUniform("DynamicTransforms", submit.dynamicTransforms);
                     pass.bindTexture("Sampler0", submit.textureView, sampler);
                     if (submit.geometry instanceof StaticGeometry staticGeometry) {
-                        pass.drawIndexed(staticGeometry.indexCount(), 1, 0, 0, 0);
+                        pass.drawIndexed(0, 0, staticGeometry.indexCount(), 1);
                     }
                 }
             }
@@ -86,24 +91,8 @@ public class SkyExtractor extends FeatureRenderer<SkyExtractor.Submit> {
         }
     }
 
-    private @NonNull RenderPassDescriptor createPassDescriptor() {
-        final RenderPassDescriptor descriptor = RenderPassDescriptor.create((() -> "Sky Feature End Frame"));
-
-        final GpuTextureView colorTextureView = this.renderTarget.getColorTextureView();
-        if (colorTextureView != null) {
-            descriptor.withColorAttachment(colorTextureView);
-        }
-
-        final GpuTextureView depthTextureView = this.renderTarget.getDepthTextureView();
-        if (this.renderTarget.useDepth && depthTextureView != null) {
-            descriptor.withDepthAttachment(depthTextureView);
-        }
-
-        descriptor.withRenderArea(new RenderPass.RenderArea(0, 0, this.renderTarget.width, this.renderTarget.height));
-        return descriptor;
-    }
-
     protected record Submit(RenderPipeline pipeline, Geometry geometry,
-                            RenderUniforms uniforms, GpuTextureView textureView) implements FeatureRenderer.Submit {
+                            RenderUniforms uniforms, GpuTextureView textureView,
+                            GpuBufferSlice dynamicTransforms) implements FeatureRenderer.Submit {
     }
 }

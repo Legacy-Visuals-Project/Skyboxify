@@ -39,14 +39,14 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.resources.Identifier;
 import org.joml.Vector4f;
 
-public class SkyExtractor extends FeatureRenderer<SkyExtractor.Submit> {
-    public SkyExtractor(final RenderTarget renderTarget) {
+public class SkyboxRenderer extends FeatureRenderer<SkyboxRenderer.Submit> {
+    public SkyboxRenderer(final RenderTarget renderTarget) {
         super(renderTarget);
     }
 
     @Override
     protected Submit createSubmit(final Pipeline pipeline, final Geometry geometry, final RenderUniforms uniforms, final Identifier location) {
-        final GpuTextureView textureView = Minecraft.getInstance().getTextureManager().getTexture(location).getTextureView();
+        final GpuTextureView textureView = Minecraft.getInstance().getTextureManager().getTexture(location).textureView();
         return new Submit(SkyStorage.SKYBOX_PIPELINE.apply(pipeline.blendFunction()), geometry, uniforms, textureView);
     }
 
@@ -65,7 +65,7 @@ public class SkyExtractor extends FeatureRenderer<SkyExtractor.Submit> {
                     throw new RuntimeException("Cannot render closed geometry!");
                 }
 
-                pass.setPipeline(RenderSystem.getCompiledPipeline(submit.pipeline));
+                pass.setPipeline(RenderSystem.getCompiledPipeline(submit.pipeline, pass.activeSubpass()));
                 if (submit.geometry instanceof StaticGeometry staticGeometry) {
                     pass.setVertexBuffer(0, staticGeometry.vertexBuffer().slice());
                     pass.setIndexBuffer(indexBuffer.getBuffer(staticGeometry.indexCount()), indexBuffer.type());

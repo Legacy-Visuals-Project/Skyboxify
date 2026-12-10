@@ -25,7 +25,8 @@ package btw.lowercase.skyboxify.skybox.impl;
 
 import btw.lowercase.skyboxify.api.SkyboxifyImpl;
 import btw.lowercase.skyboxify.skybox.AbstractSkybox;
-import btw.lowercase.skyboxify.skybox.renderer.SkyExtractor;
+import btw.lowercase.skyboxify.skybox.renderer.SkyboxRenderer;
+import btw.lowercase.skyboxify.skybox.state.SkyboxRenderState;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import net.minecraft.client.multiplayer.ClientLevel;
@@ -33,9 +34,6 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.level.Level;
 
 import java.util.List;
-
-//? >=1.21.11
-import net.minecraft.world.attribute.EnvironmentAttributes;
 
 public class Skybox extends AbstractSkybox {
     public static final Codec<Skybox> CODEC = RecordCodecBuilder.create(instance -> instance.group(
@@ -74,24 +72,9 @@ public class Skybox extends AbstractSkybox {
     }
 
     @Override
-    public void extractRenderState(final SkyExtractor extractor, final ClientLevel level, final float tickDelta) {
-        //~ if >= 26.1 'getDayTime' -> 'getOverworldClockTime'
-        final long dayTime = level.getOverworldClockTime();
-        final int clampedTimeOfDay = (int) (dayTime % 24000L);
-
-        //~ if >=1.21.11 'getTimeOfDay(tickDelta)' -> 'environmentAttributes().getDimensionValue(EnvironmentAttributes.SUN_ANGLE) / 360.0F'
-        final float skyAngle = level.environmentAttributes().getDimensionValue(EnvironmentAttributes.SUN_ANGLE) / 360.0F;
-
-        float thunderLevel = level.getThunderLevel(tickDelta);
-        final float rainLevel = level.getRainLevel(tickDelta);
-        if (rainLevel > 0.0F) {
-            thunderLevel /= rainLevel;
-        }
-
+    public void submit(final SkyboxRenderer renderer, final SkyboxRenderState state) {
         for (final SkyLayer layer : this.layers) {
-            if (layer.isActive(dayTime, clampedTimeOfDay)) {
-                layer.extractRenderState(extractor, level, clampedTimeOfDay, skyAngle, rainLevel, thunderLevel);
-            }
+            layer.submit(renderer, state, (int) (state.dayTime % 24000L));
         }
     }
 

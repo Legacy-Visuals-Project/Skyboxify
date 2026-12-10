@@ -40,6 +40,9 @@ public class SkyboxifyConfig {
     public boolean renderStars = false;
 
     @SerialEntry
+    public boolean renderOccluder = false;
+
+    @SerialEntry
     public boolean showOverworldForUnknownDimension = true;
 
     @SerialEntry

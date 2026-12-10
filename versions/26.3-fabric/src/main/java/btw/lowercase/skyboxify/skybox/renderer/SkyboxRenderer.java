@@ -39,8 +39,8 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.resources.Identifier;
 import org.joml.Vector4f;
 
-public class SkyExtractor extends FeatureRenderer<SkyExtractor.Submit> {
-    public SkyExtractor(final RenderTarget renderTarget) {
+public class SkyboxRenderer extends FeatureRenderer<SkyboxRenderer.Submit> {
+    public SkyboxRenderer(final RenderTarget renderTarget) {
         super(renderTarget);
     }
 

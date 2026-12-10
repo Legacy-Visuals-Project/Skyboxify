@@ -48,8 +48,18 @@ public class DebugScreen extends Screen {
 	}
 
 	@Override
-	public void extractRenderState(final GuiGraphicsExtractor guiGraphics, final int mouseX, final int mouseY, final float delta) {
-		super.extractRenderState(guiGraphics, mouseX, mouseY, delta);
+	public void extractRenderState(final GuiGraphicsExtractor guiGraphics
+            //? <=26.3
+            /*, final int mouseX, final int mouseY, final float delta*/
+    ) {
+        //? >=26.4 {
+        final int mouseX = guiGraphics.mouseX();
+        final int mouseY = guiGraphics.mouseY();
+		super.extractRenderState(guiGraphics);
+        //? } else {
+        /*super.extractRenderState(guiGraphics, mouseX, mouseY, delta);
+        *///? }
+
 		for (final Gidget gidget : this.gidgets) {
 			gidget.extractRenderState(guiGraphics, mouseX, mouseY);
 		}

@@ -192,7 +192,7 @@ public class SkyboxResourceListener extends SimplePreparableReloadListener<List<
             }
         }
 
-        if (loadedCount > 0 && SkyboxifyImpl.config().debug) {
+        if (SkyboxifyImpl.config().debug && loadedCount > 0) {
             LOGGER.info("Loaded {} {} from \"{}\"!", loadedCount, (loadedCount == 1 ? "skies" : "sky"), pack.packId());
         }
     }

@@ -26,21 +26,18 @@ package btw.lowercase.skyboxify.skybox;
 import btw.lowercase.skyboxify.api.SkyboxifyApi;
 import btw.lowercase.skyboxify.skybox.impl.SkyLayer;
 import btw.lowercase.skyboxify.skybox.impl.Skybox;
-import btw.lowercase.skyboxify.skybox.renderer.SkyExtractor;
+import btw.lowercase.skyboxify.skybox.renderer.SkyboxRenderer;
+import btw.lowercase.skyboxify.skybox.state.SkyboxRenderState;
 import com.google.common.base.Preconditions;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
-import net.minecraft.client.renderer.texture.SimpleTexture;
 import net.minecraft.client.renderer.texture.TextureManager;
-import org.apache.logging.log4j.LogManager;
-import org.apache.logging.log4j.Logger;
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
 
 public final class SkyboxManager {
-    private final Logger LOGGER = LogManager.getLogger();
     private final List<Skybox> loadedSkies = new ArrayList<>();
     private final List<Skybox> activeSkies = new CopyOnWriteArrayList<>();
     private final SkyboxifyApi api;
@@ -54,12 +51,14 @@ public final class SkyboxManager {
         this.registerTextures(skybox);
     }
 
+    @SuppressWarnings("PointlessBooleanExpression")
     private void registerTextures(final Skybox skybox) {
-        if (this.api.getConfig().preloadTextures) {
+        //~ if >= 26.3 'false' -> 'true'
+        final boolean preloadTextures = this.api.getConfig().preloadTextures || true;
+        if (preloadTextures) {
             final TextureManager textureManager = Minecraft.getInstance().getTextureManager();
             for (final SkyLayer skyLayer : skybox.layers()) {
-                //~ if >=1.21.4 'register' -> 'registerAndLoad'
-                textureManager.registerAndLoad(skyLayer.texture(), new SimpleTexture(skyLayer.texture()));
+                textureManager.getTexture(skyLayer.texture());
             }
         }
     }
@@ -77,16 +76,20 @@ public final class SkyboxManager {
         }
     }
 
-    public void extract(final SkyExtractor extractor, final ClientLevel level, final float tickDelta) {
-        if (level == null) {
-            LOGGER.warn("Failed to extract skyboxify skybox frame! Level was null.");
-            return;
+    public void render(
+            final SkyboxRenderer renderer,
+            final SkyboxRenderState state
+            //? >=26.3
+            , final com.mojang.renderpearl.api.commands.RenderPass pass
+    ) {
+        for (final Skybox skybox : this.activeSkies) {
+            skybox.submit(renderer, state);
         }
 
-        extractor.clear(); // Clear any previous stale skyboxes
-        for (final Skybox skybox : this.activeSkies) {
-            skybox.extractRenderState(extractor, level, tickDelta);
-        }
+        renderer.endFrame(
+                //? >=26.3
+                pass
+        );
     }
 
     public void tick() {

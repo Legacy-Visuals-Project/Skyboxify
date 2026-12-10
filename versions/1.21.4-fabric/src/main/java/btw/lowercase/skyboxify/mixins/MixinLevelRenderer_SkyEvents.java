@@ -25,17 +25,21 @@ package btw.lowercase.skyboxify.mixins;
 
 import btw.lowercase.skyboxify.api.SkyboxifyImpl;
 import btw.lowercase.skyboxify.skybox.SkyEvents;
-import btw.lowercase.skyboxify.skybox.renderer.SkyExtractor;
+import btw.lowercase.skyboxify.skybox.SkyboxManager;
+import btw.lowercase.skyboxify.skybox.renderer.SkyboxRenderer;
+import btw.lowercase.skyboxify.skybox.state.SkyboxRenderState;
 import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import com.llamalad7.mixinextras.injector.v2.WrapWithCondition;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
-import com.mojang.blaze3d.framegraph.FrameGraphBuilder;
+import com.llamalad7.mixinextras.sugar.Share;
+import com.llamalad7.mixinextras.sugar.ref.LocalRef;
 import com.mojang.blaze3d.vertex.PoseStack;
-import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.*;
+import net.minecraft.client.renderer.blockentity.BlockEntityRenderDispatcher;
+import net.minecraft.client.renderer.entity.EntityRenderDispatcher;
 import net.minecraft.world.level.Level;
 import org.jetbrains.annotations.Nullable;
 import org.spongepowered.asm.mixin.Final;
@@ -45,6 +49,8 @@ import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+
+import java.util.Objects;
 
 @Mixin(LevelRenderer.class)
 public abstract class MixinLevelRenderer_SkyEvents {
@@ -57,20 +63,26 @@ public abstract class MixinLevelRenderer_SkyEvents {
     private ClientLevel level;
 
     @Unique
-    private SkyExtractor skyboxify$extractor = null;
+    private SkyboxRenderer skyboxify$renderer = null;
 
-    @Inject(method = "addSkyPass", at = @At("HEAD"))
-    private void skyboxify$extractState(final FrameGraphBuilder frameGraphBuilder, final Camera camera, final float tickDelta, final FogParameters fog, final CallbackInfo ci) {
-        if (this.skyboxify$extractor == null) {
-            this.skyboxify$extractor = new SkyExtractor(this.minecraft.getMainRenderTarget());
-        }
+    @Inject(method = "<init>", at = @At("TAIL"))
+    private void skyboxify$initialize(final Minecraft minecraft, final EntityRenderDispatcher entityRenderDispatcher, final BlockEntityRenderDispatcher blockEntityRenderDispatcher, final RenderBuffers renderBuffers, final CallbackInfo ci) {
+        this.skyboxify$renderer = new SkyboxRenderer(this.minecraft.getMainRenderTarget());
+    }
 
-        SkyEvents.EXTRACTION.invoker().accept(this.skyboxify$extractor, this.level, tickDelta);
+    @Inject(method = "method_62215", at = @At("HEAD"))
+    private void skyboxify$extractRenderState(final FogParameters fogParameters, final DimensionSpecialEffects.SkyType skyType, final float tickDelta, final DimensionSpecialEffects dimensionSpecialEffects, final CallbackInfo ci, @Share("state") final LocalRef<SkyboxRenderState> state) {
+        final SkyboxRenderState skyboxState = new SkyboxRenderState();
+        skyboxState.extract(Objects.requireNonNull(this.level), tickDelta);
+        state.set(skyboxState);
     }
 
     @Inject(method = "method_62215", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/SkyRenderer;renderEndSky()V", shift = At.Shift.AFTER))
-    private void skyboxify$renderEndSkybox(final CallbackInfo ci) {
-        SkyEvents.END_SKY_AFTER.invoker().accept(this.skyboxify$extractor);
+    private void skyboxify$renderEndSkyboxes(final CallbackInfo ci, @Share("state") final LocalRef<SkyboxRenderState> state) {
+        final SkyboxManager manager = SkyboxifyImpl.skyboxManager();
+        if (manager.isEnabled()) {
+            manager.render(this.skyboxify$renderer, Objects.requireNonNull(state.get()));
+        }
     }
 
     @WrapOperation(method = "method_62215", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/SkyRenderer;renderSunriseAndSunset(Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource$BufferSource;FI)V"))
@@ -85,8 +97,15 @@ public abstract class MixinLevelRenderer_SkyEvents {
     }
 
     @WrapWithCondition(method = "method_62215", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/SkyRenderer;renderSunMoonAndStars(Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource$BufferSource;FIFFLnet/minecraft/client/renderer/FogParameters;)V"))
-    private boolean skyboxify$renderSkyboxes(final SkyRenderer instance, final PoseStack poseStack, final MultiBufferSource.BufferSource bufferSource, final float sunAngle, final int moonPhase, final float rainBrightness, final float starBrightness, final FogParameters fogParameters) {
-        return SkyEvents.SUN_MOON_STARS.invoker().accept(this.skyboxify$extractor, this.level.dimension().equals(Level.NETHER));
+    private boolean skyboxify$renderSkyboxes(final SkyRenderer instance, final PoseStack poseStack, final MultiBufferSource.BufferSource bufferSource, final float sunAngle, final int moonPhase, final float rainBrightness, final float starBrightness, final FogParameters fogParameters, @Share("state") final LocalRef<SkyboxRenderState> state) {
+        final SkyboxManager manager = SkyboxifyImpl.skyboxManager();
+        if (manager.isEnabled()) {
+            final SkyboxRenderState skyboxState = Objects.requireNonNull(state.get());
+            manager.render(this.skyboxify$renderer, skyboxState);
+            return !skyboxState.dimension.equals(Level.NETHER);
+        } else {
+            return true;
+        }
     }
 
     @WrapWithCondition(method = "method_62215", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/SkyRenderer;renderDarkDisc(Lcom/mojang/blaze3d/vertex/PoseStack;)V"))

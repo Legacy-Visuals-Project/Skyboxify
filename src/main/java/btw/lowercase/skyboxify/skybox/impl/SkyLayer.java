@@ -26,7 +26,8 @@ package btw.lowercase.skyboxify.skybox.impl;
 import btw.lowercase.skyboxify.skybox.impl.components.*;
 import btw.lowercase.skyboxify.skybox.renderer.Geometry;
 import btw.lowercase.skyboxify.skybox.renderer.RenderUniforms;
-import btw.lowercase.skyboxify.skybox.renderer.SkyExtractor;
+import btw.lowercase.skyboxify.skybox.renderer.SkyboxRenderer;
+import btw.lowercase.skyboxify.skybox.state.SkyboxRenderState;
 import btw.lowercase.skyboxify.utils.CommonUtils;
 import btw.lowercase.skyboxify.utils.ParserCodecs;
 import com.google.common.collect.ImmutableList;
@@ -36,9 +37,7 @@ import com.mojang.serialization.codecs.RecordCodecBuilder;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.resources.Identifier;
-import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.level.Level;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
 
@@ -105,35 +104,38 @@ public class SkyLayer {
         this.transition = transition;
     }
 
-    public void extractRenderState(
-            final SkyExtractor extractor,
-            final ClientLevel level,
-            final int clampedTimeOfDay,
-            final float skyAngle,
-            final float rainLevel,
-            final float thunderLevel
-    ) {
-        final float finalAlpha = this.getFinalAlpha(clampedTimeOfDay, rainLevel, thunderLevel);
-        if (finalAlpha >= MIN_ALPHA_ALLOWED) {
+    public void submit(final SkyboxRenderer renderer, final SkyboxRenderState state, final int clampedTimeOfDay) {
+        final float finalAlpha = this.getFinalAlpha(clampedTimeOfDay, state.rainLevel, state.thunderLevel);
+        if (this.isActive(state.dayTime, clampedTimeOfDay) && finalAlpha >= MIN_ALPHA_ALLOWED) {
             final Matrix4f rotationMatrix = new Matrix4f().rotate(Axis.YP.rotationDegrees(-90.0F));
             if (this.rotate) {
-                rotationMatrix.rotate(Axis.of(this.axis).rotationDegrees(this.getAngle(level, skyAngle)));
+                rotationMatrix.rotate(state.rotationQuaternion(this.axis, this.speed));
             }
 
-            final SkyExtractor.Pipeline pipeline = new SkyExtractor.Pipeline(this.blend.getBlendFunction());
+            final SkyboxRenderer.Pipeline pipeline = new SkyboxRenderer.Pipeline(this.blend.getBlendFunction());
             final RenderUniforms uniforms = new RenderUniforms(rotationMatrix, this.blend.getShaderColor(finalAlpha));
-            extractor.submit(pipeline, Geometry.DEFAULT, uniforms, this.texture);
+            renderer.submit(pipeline, Geometry.DEFAULT, uniforms, this.texture);
         }
     }
 
     public void tick(final Skybox skybox, final ClientLevel level) {
-        this.alpha = skybox.isActive() ? this.getPositionBrightness(level) : -1.0F;
+        if (skybox.isActive()) {
+            if (this.biomes.locations().isEmpty() && this.heights.isEmpty()) {
+                this.alpha = 1.0F;
+            } else if (this.alpha == -1.0F) {
+                this.alpha = this.getConditionCheck(level) ? 1.0F : 0.0F;
+            } else {
+                this.alpha = CommonUtils.calculateConditionAlphaValue(1.0F, 0.0F, this.alpha, this.transition, this.getConditionCheck(level));
+            }
+        } else {
+            this.alpha = -1.0F;
+        }
     }
 
     private float getFinalAlpha(final int clampedTimeOfDay, final float rainLevel, final float thunderLevel) {
         final float weatherAlpha = this.weather.getAlpha(rainLevel, thunderLevel);
         final float fadeAlpha = this.fade.getAlpha(clampedTimeOfDay);
-        return Mth.clamp(this.alpha * weatherAlpha * fadeAlpha, 0.0F, 1.0F);
+        return Math.clamp(this.alpha * weatherAlpha * fadeAlpha, 0.0F, 1.0F);
     }
 
     private boolean getConditionCheck(final ClientLevel level) {
@@ -144,16 +146,6 @@ public class SkyLayer {
             return false;
         } else {
             return this.heights == null || this.heights.isEmpty() || Range.contains(this.heights, cameraEntity.getOnPos().getY());
-        }
-    }
-
-    public float getPositionBrightness(final ClientLevel level) {
-        if (this.biomes.locations().isEmpty() && this.heights.isEmpty()) {
-            return 1.0F;
-        } else if (this.alpha == -1.0F) {
-            return this.getConditionCheck(level) ? 1.0F : 0.0F;
-        } else {
-            return CommonUtils.calculateConditionAlphaValue(1.0F, 0.0F, this.alpha, this.transition, this.getConditionCheck(level));
         }
     }
 
@@ -172,18 +164,6 @@ public class SkyLayer {
         } else {
             return true;
         }
-    }
-
-    private float getAngle(final Level level, final float skyAngle) {
-        float angleDayStart = 0.0F;
-        if (this.speed != (float) Math.round(this.speed)) {
-            //~ if >= 26.1 'getDayTime' -> 'getOverworldClockTime'
-            final long currentWorldDay = (level.getOverworldClockTime() + 18000L) / 24000L;
-            final float currentAngle = (float) currentWorldDay * (this.speed % 1.0F);
-            angleDayStart = currentAngle % 1.0F;
-        }
-
-        return 360.0F * (angleDayStart + skyAngle * this.speed);
     }
 
     public Identifier properties() {
@@ -232,9 +212,5 @@ public class SkyLayer {
 
     public int transition() {
         return this.transition;
-    }
-
-    public float currentAlpha() {
-        return this.alpha;
     }
 }

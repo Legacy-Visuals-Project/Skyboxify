@@ -35,7 +35,7 @@ import java.util.function.Function;
 //import net.minecraft.client.renderer.RenderPipelines;
 
 //~ if =26.3 'com.mojang.blaze3d' -> 'com.mojang.renderpearl.api' {
-import com.mojang.renderpearl.api.pipeline.RenderPipeline;
+import com.mojang.blaze3d.pipeline.RenderPipeline;
 //~ }
 //?}
 
@@ -63,7 +63,9 @@ public final class SkyStorage {
                 java.util.Optional.ofNullable(vanillaBlendFunction),
                 //? >=26.2 {
                 //~ if >=26.3 'com.mojang.blaze3d.GpuFormat' -> 'com.mojang.renderpearl.api.GpuFormat' {
-                com.mojang.renderpearl.api.GpuFormat.RGBA8_UNORM, writeColor
+                //? <=26.3
+                /*com.mojang.renderpearl.api.GpuFormat.RGBA8_UNORM,*/
+                writeColor
                 //~ }
                 //? } else {
                 /*writeColor
