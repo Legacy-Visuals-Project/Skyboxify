@@ -64,7 +64,7 @@ public final class SkyStorage {
                 //? >=26.2 {
                 //~ if >=26.3 'com.mojang.blaze3d.GpuFormat' -> 'com.mojang.renderpearl.api.GpuFormat' {
                 //? <=26.3
-                /*com.mojang.renderpearl.api.GpuFormat.RGBA8_UNORM,*/
+                //com.mojang.renderpearl.api.GpuFormat.RGBA8_UNORM,
                 writeColor
                 //~ }
                 //? } else {

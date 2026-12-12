@@ -42,7 +42,7 @@ public abstract class MixinSkyRenderer_CelestialEvents {
     @Inject(method = "extractRenderState", at = @At("HEAD"))
     private void skyboxify$extractRenderState(final ClientLevel level, final float tickDelta, final Camera camera, final SkyRenderState state, final CallbackInfo ci) {
         final SkyboxRenderState skyboxState = new SkyboxRenderState();
-        skyboxState.extract(level, tickDelta);
+        skyboxState.extract(level, camera, tickDelta);
         state.setData(SkyboxRenderState.STATE, skyboxState);
     }
 

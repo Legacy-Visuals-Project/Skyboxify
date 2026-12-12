@@ -46,13 +46,10 @@ public final class SkyboxManager {
         this.api = api;
     }
 
+    @SuppressWarnings("PointlessBooleanExpression")
     public void addSkybox(final Skybox skybox) {
         this.loadedSkies.add(Preconditions.checkNotNull(skybox, "Skybox was null"));
-        this.registerTextures(skybox);
-    }
 
-    @SuppressWarnings("PointlessBooleanExpression")
-    private void registerTextures(final Skybox skybox) {
         //~ if >= 26.3 'false' -> 'true'
         final boolean preloadTextures = this.api.getConfig().preloadTextures || true;
         if (preloadTextures) {
@@ -64,16 +61,15 @@ public final class SkyboxManager {
     }
 
     public void clearSkyboxes() {
-        this.loadedSkies.forEach(this::releaseTextures);
+        final TextureManager textureManager = Minecraft.getInstance().getTextureManager();
+        for (final Skybox skybox : this.loadedSkies) {
+            for (final SkyLayer layer : skybox.layers()) {
+                textureManager.release(layer.texture());
+            }
+        }
+
         this.loadedSkies.clear();
         this.activeSkies.clear();
-    }
-
-    private void releaseTextures(final Skybox skybox) {
-        final TextureManager textureManager = Minecraft.getInstance().getTextureManager();
-        for (final SkyLayer layer : skybox.layers()) {
-            textureManager.release(layer.texture());
-        }
     }
 
     public void render(

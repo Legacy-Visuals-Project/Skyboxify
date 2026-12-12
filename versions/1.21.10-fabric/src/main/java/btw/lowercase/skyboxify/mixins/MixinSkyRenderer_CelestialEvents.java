@@ -27,6 +27,7 @@ import btw.lowercase.skyboxify.skybox.SkyEvents;
 import btw.lowercase.skyboxify.skybox.state.SkyboxRenderState;
 import com.llamalad7.mixinextras.injector.v2.WrapWithCondition;
 import com.mojang.blaze3d.vertex.PoseStack;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.SkyRenderer;
 import net.minecraft.client.renderer.state.SkyRenderState;
@@ -41,7 +42,7 @@ public abstract class MixinSkyRenderer_CelestialEvents {
     @Inject(method = "extractRenderState", at = @At("HEAD"))
     private void skyboxify$extractRenderState(final ClientLevel level, final float tickDelta, final Vec3 cameraPosition, final SkyRenderState state, final CallbackInfo ci) {
         final SkyboxRenderState skyboxState = new SkyboxRenderState();
-        skyboxState.extract(level, tickDelta);
+        skyboxState.extract(level, Minecraft.getInstance().gameRenderer.getMainCamera(), tickDelta);
         state.setData(SkyboxRenderState.STATE, skyboxState);
     }
 

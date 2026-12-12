@@ -1,4 +1,4 @@
-# Release 3.5
+# Release 3.6
 
 ### General
 

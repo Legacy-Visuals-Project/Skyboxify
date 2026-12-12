@@ -86,7 +86,7 @@ public abstract class MixinLevelRenderer_SkyEvents {
         if (manager.isEnabled()) {
             final SkyboxRenderState skyboxState = Objects.requireNonNull(state.getData(SkyboxRenderState.STATE));
             manager.render(skyboxify$renderer, skyboxState);
-            return !skyboxState.dimension.equals(Level.NETHER);
+            return !skyboxState.dimension().equals(Level.NETHER);
         } else {
             return true;
         }

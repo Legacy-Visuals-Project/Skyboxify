@@ -50,7 +50,7 @@ public class DebugScreen extends Screen {
 	@Override
 	public void extractRenderState(final GuiGraphicsExtractor guiGraphics
             //? <=26.3
-            /*, final int mouseX, final int mouseY, final float delta*/
+            //, final int mouseX, final int mouseY, final float delta
     ) {
         //? >=26.4 {
         final int mouseX = guiGraphics.mouseX();

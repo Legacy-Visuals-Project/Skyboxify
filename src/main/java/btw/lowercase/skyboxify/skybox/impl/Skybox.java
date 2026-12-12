@@ -74,7 +74,7 @@ public class Skybox extends AbstractSkybox {
     @Override
     public void submit(final SkyboxRenderer renderer, final SkyboxRenderState state) {
         for (final SkyLayer layer : this.layers) {
-            layer.submit(renderer, state, (int) (state.dayTime % 24000L));
+            layer.submit(renderer, state);
         }
     }
 

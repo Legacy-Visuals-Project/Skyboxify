@@ -73,7 +73,7 @@ public abstract class MixinLevelRenderer_SkyEvents {
     @Inject(method = "method_62215", at = @At("HEAD"))
     private void skyboxify$extractRenderState(final FogParameters fogParameters, final DimensionSpecialEffects.SkyType skyType, final float tickDelta, final DimensionSpecialEffects dimensionSpecialEffects, final CallbackInfo ci, @Share("state") final LocalRef<SkyboxRenderState> state) {
         final SkyboxRenderState skyboxState = new SkyboxRenderState();
-        skyboxState.extract(Objects.requireNonNull(this.level), tickDelta);
+        skyboxState.extract(Objects.requireNonNull(this.level), this.minecraft.gameRenderer.getMainCamera(), tickDelta);
         state.set(skyboxState);
     }
 
@@ -102,7 +102,7 @@ public abstract class MixinLevelRenderer_SkyEvents {
         if (manager.isEnabled()) {
             final SkyboxRenderState skyboxState = Objects.requireNonNull(state.get());
             manager.render(this.skyboxify$renderer, skyboxState);
-            return !skyboxState.dimension.equals(Level.NETHER);
+            return !skyboxState.dimension().equals(Level.NETHER);
         } else {
             return true;
         }
