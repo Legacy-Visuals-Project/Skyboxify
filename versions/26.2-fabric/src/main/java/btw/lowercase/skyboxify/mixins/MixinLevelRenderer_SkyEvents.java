@@ -80,6 +80,11 @@ public abstract class MixinLevelRenderer_SkyEvents {
         return SkyEvents.SKY_DISC.invoker().accept(SkyEvents.DiscType.TOP);
     }
 
+    @WrapWithCondition(method = "lambda$addSkyPass$0", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/SkyRenderer;renderDarkDisc()V"))
+    private static boolean skyboxify$skyDiscEvent$occluder(final SkyRenderer instance) {
+        return SkyEvents.SKY_DISC.invoker().accept(SkyEvents.DiscType.OCCLUDER);
+    }
+
     @WrapWithCondition(method = "lambda$addSkyPass$0", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/SkyRenderer;renderSunMoonAndStars(Lcom/mojang/blaze3d/vertex/PoseStack;FFFLnet/minecraft/world/level/MoonPhase;FF)V"))
     private static boolean skyboxify$renderSkyboxes(final SkyRenderer instance, final PoseStack poseStack, final float sunAngle, final float moonAngle, final float starAngle, final MoonPhase moonPhase, final float rainBrightness, final float starBrightness, @Local(argsOnly = true, name = "state") final SkyRenderState state) {
         final SkyboxManager manager = SkyboxifyImpl.skyboxManager();

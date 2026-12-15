@@ -24,7 +24,6 @@
 package btw.lowercase.skyboxify.mixins;
 
 import btw.lowercase.skyboxify.api.SkyboxifyImpl;
-import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import net.minecraft.client.renderer.GameRenderer;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;

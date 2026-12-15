@@ -20,6 +20,9 @@
 		"yet_another_config_lib_v3": "*"
 	},
 	"custom": {
+		"sodium:options": {
+			"mixin.features.render.world.sky": false
+		},
 		"modmenu": {
 			"links": {
 				"modmenu.discord": "${discord}",
