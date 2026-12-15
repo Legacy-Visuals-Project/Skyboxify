@@ -27,12 +27,20 @@ import btw.lowercase.skyboxify.api.SkyboxifyImpl;
 import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import net.minecraft.client.renderer.LevelRenderer;
+import net.minecraft.client.renderer.state.level.LevelRenderState;
+import net.minecraft.world.level.dimension.DimensionType;
+import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Shadow;
 
 @Mixin(LevelRenderer.class)
 public abstract class MixinGameRenderer_BossSky {
+    @Shadow
+    @Final
+    private LevelRenderState levelRenderState;
+
     @WrapMethod(method = "shouldRenderSky")
     private boolean skyboxify$allowSkiesDuringBoss(final Operation<Boolean> original) {
-        return original.call() || SkyboxifyImpl.skyboxManager().isEnabled();
+        return original.call() || (SkyboxifyImpl.skyboxManager().isEnabled() && this.levelRenderState.skyRenderState.skybox != DimensionType.Skybox.NONE);
     }
 }
