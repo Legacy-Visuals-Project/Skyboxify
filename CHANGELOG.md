@@ -1,7 +1,5 @@
-# Release 3.6.1
+# Release 3.6.2
 
 ### General
 
-- Fix NPE crash on launch
-- Ignore sodium sky mixin when mod is present
-- Classify the <26.4 void disc as an "Occluder", making the "Render Occluder" setting affect it
+- Fix sky rendering during situations in which it shouldn't in 26.4
