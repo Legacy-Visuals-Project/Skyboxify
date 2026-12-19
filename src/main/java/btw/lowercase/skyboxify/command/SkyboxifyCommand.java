@@ -23,92 +23,125 @@
 
 package btw.lowercase.skyboxify.command;
 
-public class SkyboxifyCommand {
-//        extends LiteralArgumentBuilder<FabricClientCommandSource> implements Command<FabricClientCommandSource> {
-//    private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
-//
-//    public SkyboxifyCommand() {
-//        super("skyboxify");
-//        executes(this).then(ClientCommandManager.literal("dump").executes(new Dump()));
-//    }
-//
-//    // TODO/NOTE: check if tell is same as schedule
-//    @Override
-//    public int run(final CommandContext<FabricClientCommandSource> context) {
-//        final Minecraft minecraft = Minecraft.getInstance();
-//        minecraft.tell(() -> minecraft.setScreen(SkyboxifyImpl.getInstance().getConfigScreen(minecraft.screen)));
-//        return Command.SINGLE_SUCCESS;
-//    }
-//
-//    private static class Dump implements Command<FabricClientCommandSource> {
-//        @Override
-//        public int run(final CommandContext<FabricClientCommandSource> context) {
-//            if (!Files.isDirectory(SkyboxifyInfo.DEBUG_FOLDER)) {
-//                try {
-//                    Files.delete(SkyboxifyInfo.DEBUG_FOLDER);
-//                } catch (final IOException ignored) {
-//                }
-//            }
-//
-//            if (!Files.exists(SkyboxifyInfo.DEBUG_FOLDER)) {
-//                try {
-//                    Files.createDirectories(SkyboxifyInfo.DEBUG_FOLDER);
-//                } catch (final IOException ignored) {
-//                }
-//            }
-//
-//            for (final Skybox skybox : SkyboxifyImpl.skyboxManager().getLoadedSkies()) {
-//                final Path packFolder = SkyboxifyInfo.DEBUG_FOLDER.resolve(skybox.packName().replaceAll("/", "+").replaceAll(" ", "_"));
-//                if (!Files.exists(packFolder)) {
-//                    try {
-//                        Files.createDirectory(packFolder);
-//                    } catch (final IOException ignored) {
-//                    }
-//                }
-//
-//                final Identifier dimension = skybox.dimension().location();
-//                final Path dimensionFolder = packFolder.resolve(dimension.getNamespace()).resolve(dimension.getPath());
-//                if (!Files.exists(dimensionFolder)) {
-//                    try {
-//                        Files.createDirectories(dimensionFolder);
-//                    } catch (final IOException ignored) {
-//                    }
-//                }
-//
-//                for (final SkyLayer layer : skybox.layers()) {
-//                    try {
-//                        String id = Path.of(layer.properties().getPath()).getFileName().toString();
-//                        if (id.endsWith(".properties")) {
-//                            id = id.substring(0, id.length() - 11);
-//                        }
-//
-//                        final JsonElement element = SkyLayer.CODEC.encode(layer, JsonOps.INSTANCE, null).getOrThrow((message) -> {
-//                            error(context, message);
-//                            return null;
-//                        });
-//                        if (element == null) {
-//                            error(context, "Failed to encode layer \"" + id + "\"");
-//                            continue;
-//                        }
-//
-//                        Files.writeString(dimensionFolder.resolve(id + ".json"), GSON.toJson(element));
-//                    } catch (final IOException exception) {
-//                        error(context, "Failed to encode layer " + layer.properties());
-//                        error(context, exception.toString());
-//                    }
-//                }
-//            }
-//
-//            success(context, "Active Skybox's have been dumped to " + SkyboxifyInfo.DEBUG_FOLDER);
-//            return Command.SINGLE_SUCCESS;
-//        }
-//    }
-//
-//    private static void error(final CommandContext<FabricClientCommandSource> context, final String message) {
-//        context.getSource().sendFeedback(new LiteralText(message).withStyle(ChatFormatting.RED));
-//    }
-//
-//    private static void success(final CommandContext<FabricClientCommandSource> context, final String message) {
-//        context.getSource().sendFeedback(new LiteralText(message).withStyle(ChatFormatting.GREEN));
-//    }
+import btw.lowercase.skyboxify.SkyboxifyClient;
+import btw.lowercase.skyboxify.SkyboxifyInfo;
+import btw.lowercase.skyboxify.api.SkyboxifyImpl;
+import btw.lowercase.skyboxify.skybox.impl.SkyLayer;
+import btw.lowercase.skyboxify.skybox.impl.Skybox;
+import btw.lowercase.skyboxify.utils.Id;
+import com.google.gson.Gson;
+import com.google.gson.GsonBuilder;
+import com.google.gson.JsonElement;
+import com.mojang.brigadier.Command;
+import com.mojang.brigadier.builder.LiteralArgumentBuilder;
+import com.mojang.brigadier.context.CommandContext;
+import com.mojang.serialization.JsonOps;
+
+import net.minecraft.client.Minecraft;
+import net.ornithemc.osl.commands.api.client.ClientCommands;
+import net.ornithemc.osl.commands.api.client.command.ClientCommandSource;
+import net.ornithemc.osl.text.api.Formatting;
+import net.ornithemc.osl.text.api.TextComponents;
+
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+
+public class SkyboxifyCommand extends LiteralArgumentBuilder<ClientCommandSource> implements Command<ClientCommandSource> {
+    private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
+
+    public SkyboxifyCommand() {
+        super("skyboxify");
+        executes(this)
+                // TODO: .then(ClientCommands.literal("debug").executes(new Debug()))
+                .then(ClientCommands.literal("dump").executes(new Dump()));
+    }
+
+    @Override
+    public int run(final CommandContext<ClientCommandSource> context) {
+        final Minecraft minecraft = context.getSource().getMinecraft();
+        SkyboxifyClient.schedule(() -> minecraft.openScreen(SkyboxifyImpl.getInstance().getConfigScreen(minecraft.screen)));
+        return Command.SINGLE_SUCCESS;
+    }
+
+    /*private static class Debug implements Command<ClientCommandSource> {
+        @Override
+        public int run(final CommandContext<ClientCommandSource> context) {
+            final Minecraft minecraft = context.getSource().getMinecraft();
+            SkyboxifyClient.schedule(() -> minecraft.openScreen(new SkyboxListScreen(minecraft.gui.screen(), SkyboxifyImpl.skyboxManager().getLoadedSkies())));
+            return Command.SINGLE_SUCCESS;
+        }
+    }*/
+
+    private static class Dump implements Command<ClientCommandSource> {
+        @Override
+        public int run(final CommandContext<ClientCommandSource> context) {
+            if (!Files.isDirectory(SkyboxifyInfo.DEBUG_FOLDER)) {
+                try {
+                    Files.delete(SkyboxifyInfo.DEBUG_FOLDER);
+                } catch (final IOException ignored) {
+                }
+            }
+
+            if (!Files.exists(SkyboxifyInfo.DEBUG_FOLDER)) {
+                try {
+                    Files.createDirectories(SkyboxifyInfo.DEBUG_FOLDER);
+                } catch (final IOException ignored) {
+                }
+            }
+
+            for (final Skybox skybox : SkyboxifyImpl.skyboxManager().getLoadedSkies()) {
+                final Path packFolder = SkyboxifyInfo.DEBUG_FOLDER.resolve(skybox.packName().replaceAll("/", "+").replaceAll(" ", "_"));
+                if (!Files.exists(packFolder)) {
+                    try {
+                        Files.createDirectory(packFolder);
+                    } catch (final IOException ignored) {
+                    }
+                }
+
+                final Id dimension = skybox.dimension();
+                final Path dimensionFolder = packFolder.resolve(dimension.namespace()).resolve(dimension.path());
+                if (!Files.exists(dimensionFolder)) {
+                    try {
+                        Files.createDirectories(dimensionFolder);
+                    } catch (final IOException ignored) {
+                    }
+                }
+
+                for (final SkyLayer layer : skybox.layers()) {
+                    try {
+                        String id = Path.of(layer.properties().path()).getFileName().toString();
+                        if (id.endsWith(".properties")) {
+                            id = id.substring(0, id.length() - 11);
+                        }
+
+                        final JsonElement element = SkyLayer.CODEC.encode(layer, JsonOps.INSTANCE, null).getOrThrow((message) -> {
+                            error(context, message);
+                            return null;
+                        });
+                        if (element == null) {
+                            error(context, "Failed to encode layer \"" + id + "\"");
+                            continue;
+                        }
+
+                        Files.writeString(dimensionFolder.resolve(id + ".json"), GSON.toJson(element));
+                    } catch (final IOException exception) {
+                        error(context, "Failed to encode layer " + layer.properties());
+                        error(context, exception.toString());
+                    }
+                }
+            }
+
+            success(context, "Active Skybox's have been dumped to " + SkyboxifyInfo.DEBUG_FOLDER);
+            return Command.SINGLE_SUCCESS;
+        }
+    }
+
+    private static void error(final CommandContext<ClientCommandSource> context, final String message) {
+        context.getSource().sendSuccess(TextComponents.literal(message).format(Formatting.RED));
+    }
+
+    private static void success(final CommandContext<ClientCommandSource> context, final String message) {
+        context.getSource().sendSuccess(TextComponents.literal(message).format(Formatting.GREEN));
+    }
 }

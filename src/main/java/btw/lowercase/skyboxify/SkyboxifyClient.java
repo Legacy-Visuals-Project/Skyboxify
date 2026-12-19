@@ -24,19 +24,43 @@
 package btw.lowercase.skyboxify;
 
 import btw.lowercase.skyboxify.api.SkyboxifyImpl;
+import btw.lowercase.skyboxify.command.SkyboxifyCommand;
 import btw.lowercase.skyboxify.skybox.SkyboxManager;
 import btw.lowercase.skyboxify.skybox.SkyboxResourceListener;
 import net.fabricmc.api.ClientModInitializer;
+import net.ornithemc.osl.commands.api.client.ClientCommandEvents;
+import net.ornithemc.osl.lifecycle.api.client.MinecraftClientEvents;
 import net.ornithemc.osl.resource.loader.api.client.ClientResourceLoaderEvents;
 
+import java.util.ArrayList;
+import java.util.Iterator;
+import java.util.List;
+
 public final class SkyboxifyClient implements ClientModInitializer {
+    private static final List<Runnable> scheduledTasks = new ArrayList<>();
+
     @Override
     public void onInitializeClient() {
         Skyboxify.initialize();
 
-        final SkyboxManager skyboxManager = SkyboxifyImpl.skyboxManager();
-//        ClientCommandRegistrationCallback.EVENT.register((dispatcher, registryAccess) -> dispatcher.register(new SkyboxifyCommand()));
+        ClientCommandEvents.REGISTER_COMMANDS.register((dispatcher, selection, context) -> dispatcher.register(new SkyboxifyCommand()));
 
+        final SkyboxManager skyboxManager = SkyboxifyImpl.skyboxManager();
         ClientResourceLoaderEvents.INIT_RESOURCE_MANAGER.register(resources -> resources.registerReloader(SkyboxResourceListener.SKYBOX_RELOAD_ID, new SkyboxResourceListener(skyboxManager)));
+
+        MinecraftClientEvents.TICK_END.register(world -> runScheduledTasks());
+    }
+
+    public static void schedule(final Runnable runnable) {
+        scheduledTasks.add(runnable);
+    }
+
+    private static void runScheduledTasks() {
+        final Iterator<Runnable> iterator = scheduledTasks.iterator();
+        while (iterator.hasNext()) {
+            final Runnable runnable = iterator.next();
+            runnable.run();
+            iterator.remove();
+        }
     }
 }
