@@ -44,6 +44,7 @@ import org.joml.Vector3f;
 import java.util.List;
 
 public class SkyLayer {
+    private static final Matrix4f DEFAULT_ROTATION = new Matrix4f().rotate(CommonUtils.rotationQuaternion(CommonUtils.Y_AXIS, -90.0F));
     private static final float MIN_ALPHA_ALLOWED = 1.0E-4F;
 
     public static final Codec<SkyLayer> CODEC = RecordCodecBuilder.create(instance -> instance.group(
@@ -104,13 +105,14 @@ public class SkyLayer {
         this.transition = transition;
     }
 
-    public void submit(final SkyboxRenderer renderer, final SkyboxRenderState state, final int clampedTimeOfDay) {
-        final float finalAlpha = this.getFinalAlpha(clampedTimeOfDay, state.rainLevel, state.thunderLevel);
-        if (finalAlpha >= MIN_ALPHA_ALLOWED) {
-            final Matrix4f rotationMatrix = new Matrix4f();
-            CommonUtils.rotate(rotationMatrix, CommonUtils.Y_AXIS, -90.0F);
+    public void submit(final SkyboxRenderer renderer, final SkyboxRenderState state) {
+        final float finalAlpha = this.getFinalAlpha(state);
+        if (this.isActive(state) && finalAlpha >= MIN_ALPHA_ALLOWED) {
+            Matrix4f rotationMatrix;
             if (this.rotate) {
-                rotationMatrix.rotate(state.rotationQuaternion(this.axis, this.speed));
+                rotationMatrix = DEFAULT_ROTATION.rotate(state.rotationQuaternion(this.axis, this.speed), new Matrix4f());
+            } else {
+                rotationMatrix = DEFAULT_ROTATION;
             }
 
             final SkyboxRenderer.Pipeline pipeline = new SkyboxRenderer.Pipeline(this.blend.getBlendFunction());
@@ -133,9 +135,9 @@ public class SkyLayer {
         }
     }
 
-    private float getFinalAlpha(final int clampedTimeOfDay, final float rainLevel, final float thunderLevel) {
-        final float weatherAlpha = this.weather.getAlpha(rainLevel, thunderLevel);
-        final float fadeAlpha = this.fade.getAlpha(clampedTimeOfDay);
+    private float getFinalAlpha(final SkyboxRenderState state) {
+        final float weatherAlpha = this.weather.getAlpha(state.rainLevel(), state.thunderLevel());
+        final float fadeAlpha = this.fade.getAlpha(state.clampedDayTime());
         return Math.clamp(this.alpha * weatherAlpha * fadeAlpha, 0.0F, 1.0F);
     }
 
@@ -151,11 +153,11 @@ public class SkyLayer {
         }
     }
 
-    public boolean isActive(final long dayTime, final int clampedTimeOfDay) {
-        if (!this.fade.alwaysOn() && CommonUtils.isInTimeInterval(clampedTimeOfDay, this.fade.endOut(), this.fade.startIn())) {
+    public boolean isActive(final SkyboxRenderState state) {
+        if (!this.fade.alwaysOn() && CommonUtils.isInTimeInterval(state.clampedDayTime(), this.fade.endOut(), this.fade.startIn())) {
             return false;
         } else if (this.loop.ranges() != null) {
-            long adjustedTime = dayTime - (long) this.fade.startIn();
+            long adjustedTime = state.dayTime() - (long) this.fade.startIn();
             while (adjustedTime < 0L) {
                 adjustedTime += 24000L * this.loop.days();
             }

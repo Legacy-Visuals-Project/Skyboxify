@@ -49,10 +49,7 @@ public final class SkyboxManager {
 
     public void addSkybox(final Skybox skybox) {
         this.loadedSkies.add(Preconditions.checkNotNull(skybox, "Skybox was null"));
-        this.registerTextures(skybox);
-    }
 
-    private void registerTextures(final Skybox skybox) {
         final TextureManager textureManager = Minecraft.getInstance().getTextureManager();
         for (final SkyLayer skyLayer : skybox.layers()) {
             textureManager.register(skyLayer.texture().vanilla(), new SimpleTexture(skyLayer.texture().vanilla()));
@@ -60,16 +57,15 @@ public final class SkyboxManager {
     }
 
     public void clearSkyboxes() {
-        this.loadedSkies.forEach(this::releaseTextures);
+        final TextureManager textureManager = Minecraft.getInstance().getTextureManager();
+        for (final Skybox skybox : this.loadedSkies) {
+            for (final SkyLayer layer : skybox.layers()) {
+                textureManager.close(layer.texture().vanilla());
+            }
+        }
+
         this.loadedSkies.clear();
         this.activeSkies.clear();
-    }
-
-    private void releaseTextures(final Skybox skybox) {
-        final TextureManager textureManager = Minecraft.getInstance().getTextureManager();
-        for (final SkyLayer layer : skybox.layers()) {
-            textureManager.close(layer.texture().vanilla());
-        }
     }
 
     public void render(final SkyboxRenderer renderer, final SkyboxRenderState state) {

@@ -100,7 +100,7 @@ public abstract class MixinWorldRenderer_SkyEvents {
         if (manager.isEnabled()) {
             final SkyboxRenderState skyboxState = Objects.requireNonNull(this.skyboxify$state);
             manager.render(this.skyboxify$renderer, skyboxState);
-            this.skyboxify$renderSunMoonStars = skyboxState.dimension != CommonUtils.NETHER;
+            this.skyboxify$renderSunMoonStars = skyboxState.dimension() != CommonUtils.NETHER;
             if (this.skyboxify$renderSunMoonStars) {
                 GlStateManager.enableBlend();
                 GlStateManager.depthMask(false);

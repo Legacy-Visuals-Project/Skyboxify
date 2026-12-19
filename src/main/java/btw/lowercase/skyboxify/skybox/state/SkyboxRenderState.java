@@ -6,11 +6,11 @@ import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
 public class SkyboxRenderState {
-    public long dayTime;
-    public float skyAngle;
-    public float thunderLevel;
-    public float rainLevel;
-    public int dimension;
+    private long dayTime;
+    private float skyAngle;
+    private float thunderLevel;
+    private float rainLevel;
+    private int dimension;
 
     public void extract(final ClientWorld world, final float tickDelta) {
         this.dayTime = world.getTimeOfDay();
@@ -25,9 +25,29 @@ public class SkyboxRenderState {
         this.dimension =
                 //? >=1.12.2 {
                 world.dimension.getType().getId();
-        //?} else {
-        /*world.dimension.getId();
-         *///?}
+                //?} else {
+                /*world.dimension.getId();
+                 *///?}
+    }
+
+    public long dayTime() {
+        return this.dayTime;
+    }
+
+    public int clampedDayTime() {
+        return (int) (this.dayTime % 24000L);
+    }
+
+    public float thunderLevel() {
+        return this.thunderLevel;
+    }
+
+    public float rainLevel() {
+        return this.rainLevel;
+    }
+
+    public int dimension() {
+        return this.dimension;
     }
 
     public Quaternionf rotationQuaternion(final Vector3f axis, final float speed) {
