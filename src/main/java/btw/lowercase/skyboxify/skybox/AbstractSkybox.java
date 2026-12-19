@@ -23,11 +23,12 @@
 
 package btw.lowercase.skyboxify.skybox;
 
-import btw.lowercase.skyboxify.skybox.renderer.SkyExtractor;
+import btw.lowercase.skyboxify.skybox.renderer.SkyboxRenderer;
+import btw.lowercase.skyboxify.skybox.state.SkyboxRenderState;
 import net.minecraft.client.world.ClientWorld;
 
 public abstract class AbstractSkybox {
-    public abstract void extractRenderState(final SkyExtractor extractor, final ClientWorld world, final float tickDelta);
+    public abstract void submit(final SkyboxRenderer renderer, final SkyboxRenderState state);
 
     public abstract void tick(final ClientWorld world);
 }

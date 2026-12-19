@@ -38,6 +38,7 @@ public class SkyboxifyConfig extends Config {
     public BooleanConfigField renderSky = this.booleanFieldOf("renderSky", true);
     public BooleanConfigField renderSunMoon = this.booleanFieldOf("renderSunMoon", true);
     public BooleanConfigField renderStars = this.booleanFieldOf("renderStars", false);
+    public BooleanConfigField renderOccluder = this.booleanFieldOf("renderOccluder", false);
     public BooleanConfigField showOverworldForUnknownDimension = this.booleanFieldOf("showOverworldForUnknownDimension", true);
     public EnumConfigField<FilteringMode> filteringMode = this.enumFieldOf("filteringMode", FilteringMode.NEAREST);
     public BooleanConfigField debug = this.booleanFieldOf("debug", false);

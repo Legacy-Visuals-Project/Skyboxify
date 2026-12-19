@@ -67,7 +67,11 @@ public final class CommonUtils {
     }
 
     public static void rotate(final Matrix4f matrix4f, final Vector3fc axis, final float angle) {
-        matrix4f.rotate(new Quaternionf().rotateAxis((float) Math.toRadians(angle), axis));
+        matrix4f.rotate(rotationQuaternion(axis, (float) Math.toRadians(angle)));
+    }
+
+    public static Quaternionf rotationQuaternion(final Vector3fc axis, final float angle) {
+        return new Quaternionf().rotateAxis((float) Math.toRadians(angle), axis);
     }
 
     public static final int NETHER = -1;

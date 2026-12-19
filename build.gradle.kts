@@ -203,6 +203,7 @@ tasks {
     }
 
     register<Copy>("buildAndCollect") {
+        description = "Build all versions and export them into build/libs/<version>/"
         group = "build"
         from(remapJar, remapSourcesJar)
         into(rootProject.layout.buildDirectory.file("libs/${mod.version}"))

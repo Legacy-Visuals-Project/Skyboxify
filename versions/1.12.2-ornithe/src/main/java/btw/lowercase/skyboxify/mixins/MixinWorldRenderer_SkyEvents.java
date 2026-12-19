@@ -25,11 +25,15 @@ package btw.lowercase.skyboxify.mixins;
 
 import btw.lowercase.skyboxify.api.SkyboxifyImpl;
 import btw.lowercase.skyboxify.skybox.SkyEvents;
-import btw.lowercase.skyboxify.skybox.renderer.SkyExtractor;
+import btw.lowercase.skyboxify.skybox.SkyboxManager;
+import btw.lowercase.skyboxify.skybox.renderer.SkyboxRenderer;
+import btw.lowercase.skyboxify.skybox.state.SkyboxRenderState;
+import btw.lowercase.skyboxify.utils.CommonUtils;
 import com.llamalad7.mixinextras.injector.v2.WrapWithCondition;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.render.platform.GlStateManager;
 import net.minecraft.client.render.vertex.Tesselator;
 import net.minecraft.client.render.vertex.VertexBuffer;
 import net.minecraft.client.render.world.WorldRenderer;
@@ -43,22 +47,28 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
+import java.util.Objects;
+
 @Mixin(WorldRenderer.class)
 public abstract class MixinWorldRenderer_SkyEvents {
     @Shadow
     private ClientWorld world;
 
     @Unique
-    private SkyExtractor skyboxify$extractor = null;
+    private SkyboxRenderer skyboxify$renderer = null;
+
+    @Unique
+    private SkyboxRenderState skyboxify$state = null;
 
     // Setup Renderer
     @Inject(method = "renderSky", at = @At("HEAD"))
     private void skyboxify$setup(final float tickDelta, final int anaglyphRenderPass, final CallbackInfo ci) {
-        if (this.skyboxify$extractor == null) {
-            this.skyboxify$extractor = new SkyExtractor(Minecraft.getInstance().getRenderTarget());
+        if (this.skyboxify$renderer == null) {
+            this.skyboxify$renderer = new SkyboxRenderer(Minecraft.getInstance().getRenderTarget());
         }
 
-        SkyEvents.EXTRACTION.invoker().accept(this.skyboxify$extractor, this.world, tickDelta);
+        this.skyboxify$state = new SkyboxRenderState();
+        this.skyboxify$state.extract(this.world, tickDelta);
     }
 
     // Top Disc
@@ -74,8 +84,11 @@ public abstract class MixinWorldRenderer_SkyEvents {
 
     // Render Skyboxes & Modify Sun/Moon/Stars
     @Inject(method = "renderSky", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/render/world/WorldRenderer;renderEndSky()V", shift = At.Shift.AFTER))
-    private void skyboxify$renderEndSkybox(final float tickDelta, final int anaglyphRenderPass, final CallbackInfo ci) {
-        SkyEvents.END_SKY_AFTER.invoker().accept(this.skyboxify$extractor);
+    private void skyboxify$renderEndSkyboxes(final float tickDelta, final int anaglyphRenderPass, final CallbackInfo ci) {
+        final SkyboxManager manager = SkyboxifyImpl.skyboxManager();
+        if (manager.isEnabled()) {
+            manager.render(this.skyboxify$renderer, Objects.requireNonNull(this.skyboxify$state));
+        }
     }
 
     @Unique
@@ -83,7 +96,18 @@ public abstract class MixinWorldRenderer_SkyEvents {
 
     @Inject(method = "renderSky", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/render/platform/GlStateManager;blendFuncSeparate(Lnet/minecraft/client/render/platform/GlStateManager$SourceFactor;Lnet/minecraft/client/render/platform/GlStateManager$DestFactor;Lnet/minecraft/client/render/platform/GlStateManager$SourceFactor;Lnet/minecraft/client/render/platform/GlStateManager$DestFactor;)V", ordinal = 1))
     private void skyboxify$renderSkyboxes(final float tickDelta, final int anaglyphRenderPass, final CallbackInfo ci) {
-        this.skyboxify$renderSunMoonStars = SkyEvents.SUN_MOON_STARS.invoker().accept(this.skyboxify$extractor, this.world.dimension.getType() == DimensionType.NETHER);
+        final SkyboxManager manager = SkyboxifyImpl.skyboxManager();
+        if (manager.isEnabled()) {
+            final SkyboxRenderState skyboxState = Objects.requireNonNull(this.skyboxify$state);
+            manager.render(this.skyboxify$renderer, skyboxState);
+            this.skyboxify$renderSunMoonStars = skyboxState.dimension != CommonUtils.NETHER;
+            if (this.skyboxify$renderSunMoonStars) {
+                GlStateManager.enableBlend();
+                GlStateManager.depthMask(false);
+            }
+        } else {
+            this.skyboxify$renderSunMoonStars = true;
+        }
     }
 
     @WrapWithCondition(method = "renderSky", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/render/vertex/Tesselator;end()V", ordinal = 1))
@@ -130,7 +154,7 @@ public abstract class MixinWorldRenderer_SkyEvents {
     // Bottom Blue
     @WrapWithCondition(method = "renderSky", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/render/platform/GlStateManager;callList(I)V", ordinal = 3))
     private boolean skyboxify$skyDiscEvent$bottom(final int list) {
-        return SkyEvents.SKY_DISC.invoker().accept(SkyEvents.DiscType.VOID);
+        return SkyEvents.SKY_DISC.invoker().accept(SkyEvents.DiscType.OCCLUDER);
     }
 
     // Nether Tweak/Patch

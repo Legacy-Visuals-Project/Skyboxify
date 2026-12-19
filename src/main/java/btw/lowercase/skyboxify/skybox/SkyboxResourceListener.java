@@ -190,7 +190,7 @@ public class SkyboxResourceListener implements SimpleResourceReloader<List<Skybo
             }
         }
 
-        if (loadedCount > 0 && SkyboxifyImpl.config().debug.isEnabled()) {
+        if (SkyboxifyImpl.config().debug.isEnabled() && loadedCount > 0) {
             LOGGER.info("Loaded {} {} from \"{}\"!", loadedCount, (loadedCount == 1 ? "skies" : "sky"), pack.getName());
         }
     }

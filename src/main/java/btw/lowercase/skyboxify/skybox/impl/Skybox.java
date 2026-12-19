@@ -25,7 +25,8 @@ package btw.lowercase.skyboxify.skybox.impl;
 
 import btw.lowercase.skyboxify.api.SkyboxifyImpl;
 import btw.lowercase.skyboxify.skybox.AbstractSkybox;
-import btw.lowercase.skyboxify.skybox.renderer.SkyExtractor;
+import btw.lowercase.skyboxify.skybox.renderer.SkyboxRenderer;
+import btw.lowercase.skyboxify.skybox.state.SkyboxRenderState;
 import btw.lowercase.skyboxify.utils.CommonUtils;
 import btw.lowercase.skyboxify.utils.Id;
 import com.mojang.serialization.Codec;
@@ -71,21 +72,9 @@ public class Skybox extends AbstractSkybox {
     }
 
     @Override
-    public void extractRenderState(final SkyExtractor extractor, final ClientWorld world, final float tickDelta) {
-        final long dayTime = world.getTimeOfDay();
-        final int clampedTimeOfDay = (int) (dayTime % 24000L);
-        final float skyAngle = world.getTimeOfDay(tickDelta);
-
-        float thunderLevel = world.getThunder(tickDelta);
-        final float rainLevel = world.getRain(tickDelta);
-        if (rainLevel > 0.0F) {
-            thunderLevel /= rainLevel;
-        }
-
+    public void submit(final SkyboxRenderer renderer, final SkyboxRenderState state) {
         for (final SkyLayer layer : this.layers) {
-            if (layer.isActive(dayTime, clampedTimeOfDay)) {
-                layer.extractRenderState(extractor, world, clampedTimeOfDay, skyAngle, rainLevel, thunderLevel);
-            }
+            layer.submit(renderer, state, (int) (state.dayTime % 24000L));
         }
     }
 
@@ -94,9 +83,9 @@ public class Skybox extends AbstractSkybox {
         final int dimensionId =
                 //? >=1.12.2 {
                 world.dimension.getType().getId();
-                //?} else {
-                /*world.dimension.getId();
-                 *///?}
+        //?} else {
+        /*world.dimension.getId();
+         *///?}
         final boolean allowOtherDimensions = SkyboxifyImpl.config().showOverworldForUnknownDimension.isEnabled() &&
                 this.dimension.equals(CommonUtils.OVERWORLD_ID) &&
                 !CommonUtils.dimensionIdentifier(dimensionId).equals(CommonUtils.NETHER_ID) &&

@@ -23,48 +23,9 @@
 
 package btw.lowercase.skyboxify.skybox;
 
-import btw.lowercase.skyboxify.skybox.renderer.SkyExtractor;
-import net.minecraft.client.world.ClientWorld;
 import net.ornithemc.osl.core.api.events.Event;
 
 public final class SkyEvents {
-    public static final Event<Extraction> EXTRACTION = Event.of(callbacks -> (renderer, world, tickDelta) -> {
-        for (final Extraction extraction : callbacks) {
-            extraction.accept(renderer, world, tickDelta);
-        }
-    });
-
-    @FunctionalInterface
-    public interface Extraction {
-        void accept(final SkyExtractor renderer, final ClientWorld world, final float tickDelta);
-    }
-
-    public static final Event<EndSky> END_SKY_AFTER = Event.of(callbacks -> (renderer) -> {
-        for (final EndSky endSky : callbacks) {
-            endSky.accept(renderer);
-        }
-    });
-
-    @FunctionalInterface
-    public interface EndSky {
-        void accept(final SkyExtractor renderer);
-    }
-
-    public static final Event<SunMoonStars> SUN_MOON_STARS = Event.of(callbacks -> (renderer, client) -> {
-        for (final SunMoonStars sunMoonStars : callbacks) {
-            if (!sunMoonStars.accept(renderer, client)) {
-                return false;
-            }
-        }
-
-        return true;
-    });
-
-    @FunctionalInterface
-    public interface SunMoonStars {
-        boolean accept(final SkyExtractor renderer, final boolean isInNether);
-    }
-
     public static final Event<Celestial> CELESTIAL = Event.of(callbacks -> (type) -> {
         for (final Celestial celestial : callbacks) {
             if (!celestial.accept(type)) {
@@ -103,7 +64,7 @@ public final class SkyEvents {
 
     public enum DiscType {
         TOP,
-        VOID,
+        OCCLUDER,
         BOTTOM
     }
 }

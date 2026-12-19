@@ -26,21 +26,19 @@ package btw.lowercase.skyboxify.skybox;
 import btw.lowercase.skyboxify.api.SkyboxifyApi;
 import btw.lowercase.skyboxify.skybox.impl.SkyLayer;
 import btw.lowercase.skyboxify.skybox.impl.Skybox;
-import btw.lowercase.skyboxify.skybox.renderer.SkyExtractor;
+import btw.lowercase.skyboxify.skybox.renderer.SkyboxRenderer;
+import btw.lowercase.skyboxify.skybox.state.SkyboxRenderState;
 import com.google.common.base.Preconditions;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.render.texture.SimpleTexture;
 import net.minecraft.client.render.texture.TextureManager;
 import net.minecraft.client.world.ClientWorld;
-import org.apache.logging.log4j.LogManager;
-import org.apache.logging.log4j.Logger;
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
 
 public final class SkyboxManager {
-    private final Logger LOGGER = LogManager.getLogger();
     private final List<Skybox> loadedSkies = new ArrayList<>();
     private final List<Skybox> activeSkies = new CopyOnWriteArrayList<>();
     private final SkyboxifyApi api;
@@ -74,16 +72,12 @@ public final class SkyboxManager {
         }
     }
 
-    public void extract(final SkyExtractor extractor, final ClientWorld world, final float tickDelta) {
-        if (world == null) {
-            LOGGER.warn("Failed to extract skyboxify skybox frame! World was null.");
-            return;
+    public void render(final SkyboxRenderer renderer, final SkyboxRenderState state) {
+        for (final Skybox skybox : this.activeSkies) {
+            skybox.submit(renderer, state);
         }
 
-        extractor.clear(); // Clear any previous stale skyboxes
-        for (final Skybox skybox : this.activeSkies) {
-            skybox.extractRenderState(extractor, world, tickDelta);
-        }
+        renderer.endFrame();
     }
 
     public void tick() {
