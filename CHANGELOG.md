@@ -1,10 +1,7 @@
-# Release 3.6
+# Release 3.6.1
 
 ### General
 
-- Fix lag-spike in certain scenarios (fog, underwater, etc)
-- Change conditions to show sky underwater and in the end, even while dragon is alive
-- Use modern resource loader in 1.21.10+
-- Use fabric events instead of custom implementation
-- Add setting for preloading textures on pack load
-- Refactor more code
+- Fix NPE crash on launch
+- Ignore sodium sky mixin when mod is present
+- Classify the <26.4 void disc as an "Occluder", making the "Render Occluder" setting affect it
