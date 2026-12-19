@@ -36,8 +36,8 @@ import net.minecraft.client.render.texture.TextureManager;
 import net.minecraft.resource.Identifier;
 import org.jetbrains.annotations.Nullable;
 
-public class SkyFeatureRenderer extends FeatureRenderer<SkyFeatureRenderer.Submit> {
-    public SkyFeatureRenderer(final RenderTarget renderTarget) {
+public class SkyExtractor extends FeatureRenderer<SkyExtractor.Submit> {
+    public SkyExtractor(final RenderTarget renderTarget) {
         super(renderTarget);
     }
 

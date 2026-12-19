@@ -25,13 +25,12 @@ package btw.lowercase.skyboxify.skybox.impl;
 
 import btw.lowercase.skyboxify.api.SkyboxifyImpl;
 import btw.lowercase.skyboxify.skybox.AbstractSkybox;
-import btw.lowercase.skyboxify.skybox.renderer.SkyFeatureRenderer;
+import btw.lowercase.skyboxify.skybox.renderer.SkyExtractor;
 import btw.lowercase.skyboxify.utils.CommonUtils;
 import btw.lowercase.skyboxify.utils.Id;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import net.minecraft.client.world.ClientWorld;
-import org.joml.Matrix4f;
 
 import java.util.List;
 
@@ -72,7 +71,7 @@ public class Skybox extends AbstractSkybox {
     }
 
     @Override
-    public void extractRenderState(final SkyFeatureRenderer skyFeatureRenderer, final ClientWorld world, final Matrix4f modelViewMatrix, final float tickDelta) {
+    public void extractRenderState(final SkyExtractor extractor, final ClientWorld world, final float tickDelta) {
         final long dayTime = world.getTimeOfDay();
         final int clampedTimeOfDay = (int) (dayTime % 24000L);
         final float skyAngle = world.getTimeOfDay(tickDelta);
@@ -85,7 +84,7 @@ public class Skybox extends AbstractSkybox {
 
         for (final SkyLayer layer : this.layers) {
             if (layer.isActive(dayTime, clampedTimeOfDay)) {
-                layer.extractRenderState(skyFeatureRenderer, world, new Matrix4f(modelViewMatrix), clampedTimeOfDay, skyAngle, rainLevel, thunderLevel);
+                layer.extractRenderState(extractor, world, clampedTimeOfDay, skyAngle, rainLevel, thunderLevel);
             }
         }
     }
@@ -95,14 +94,16 @@ public class Skybox extends AbstractSkybox {
         final int dimensionId =
                 //? >=1.12.2 {
                 world.dimension.getType().getId();
-                //? } else {
+                //?} else {
                 /*world.dimension.getId();
-                *///? }
+                 *///?}
         final boolean allowOtherDimensions = SkyboxifyImpl.config().showOverworldForUnknownDimension.isEnabled() &&
                 this.dimension.equals(CommonUtils.OVERWORLD_ID) &&
                 !CommonUtils.dimensionIdentifier(dimensionId).equals(CommonUtils.NETHER_ID) &&
                 !CommonUtils.dimensionIdentifier(dimensionId).equals(CommonUtils.END_ID);
         this.active = this.dimension.equals(CommonUtils.dimensionIdentifier(dimensionId)) || allowOtherDimensions;
-        this.layers.forEach(layer -> layer.tick(this, world));
+        for (final SkyLayer layer : this.layers) {
+            layer.tick(this, world);
+        }
     }
 }

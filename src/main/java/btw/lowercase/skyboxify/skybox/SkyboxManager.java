@@ -26,9 +26,7 @@ package btw.lowercase.skyboxify.skybox;
 import btw.lowercase.skyboxify.api.SkyboxifyApi;
 import btw.lowercase.skyboxify.skybox.impl.SkyLayer;
 import btw.lowercase.skyboxify.skybox.impl.Skybox;
-import btw.lowercase.skyboxify.skybox.renderer.SkyFeatureRenderer;
-import btw.lowercase.skyboxify.utils.CommonUtils;
-import btw.lowercase.skyboxify.utils.Id;
+import btw.lowercase.skyboxify.skybox.renderer.SkyExtractor;
 import com.google.common.base.Preconditions;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.render.texture.SimpleTexture;
@@ -36,7 +34,6 @@ import net.minecraft.client.render.texture.TextureManager;
 import net.minecraft.client.world.ClientWorld;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
-import org.joml.Matrix4f;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -77,16 +74,15 @@ public final class SkyboxManager {
         }
     }
 
-    public void extractSkyboxes(final SkyFeatureRenderer skyFeatureRenderer, final ClientWorld world, final float tickDelta) {
+    public void extract(final SkyExtractor extractor, final ClientWorld world, final float tickDelta) {
         if (world == null) {
-            LOGGER.warn("Failed to extract skyboxify skybox frame! Level was null.");
+            LOGGER.warn("Failed to extract skyboxify skybox frame! World was null.");
             return;
         }
 
-        final Matrix4f modelViewMatrix = new Matrix4f();
-        CommonUtils.rotate(modelViewMatrix, CommonUtils.Y_AXIS, -90.0F);
+        extractor.clear(); // Clear any previous stale skyboxes
         for (final Skybox skybox : this.activeSkies) {
-            skybox.extractRenderState(skyFeatureRenderer, world, modelViewMatrix, tickDelta);
+            skybox.extractRenderState(extractor, world, tickDelta);
         }
     }
 
@@ -103,15 +99,15 @@ public final class SkyboxManager {
         }
 
         this.activeSkies.removeIf(optiFineSkybox -> !optiFineSkybox.isActive());
-        this.loadedSkies.stream().filter(it -> !this.activeSkies.contains(it) && it.isActive()).forEach(this.activeSkies::add);
+        for (final Skybox skybox : this.loadedSkies) {
+            if (!this.activeSkies.contains(skybox) && skybox.isActive()) {
+                this.activeSkies.add(skybox);
+            }
+        }
     }
 
     public boolean isEnabled() {
         return this.api.getConfig().enabled.isEnabled() && !this.activeSkies.isEmpty();
-    }
-
-    public boolean containsEnabled(final Id dimensionId) {
-        return this.activeSkies.stream().anyMatch(skybox -> dimensionId.equals(skybox.dimension()));
     }
 
     public List<Skybox> getLoadedSkies() {

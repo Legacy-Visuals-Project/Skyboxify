@@ -37,6 +37,6 @@ public final class SkyboxifyClient implements ClientModInitializer {
         final SkyboxManager skyboxManager = SkyboxifyImpl.skyboxManager();
 //        ClientCommandRegistrationCallback.EVENT.register((dispatcher, registryAccess) -> dispatcher.register(new SkyboxifyCommand()));
 
-        ClientResourceLoaderEvents.INIT_RESOURCE_MANAGER.register(resources -> resources.addReloader(new SkyboxResourceListener(skyboxManager)));
+        ClientResourceLoaderEvents.INIT_RESOURCE_MANAGER.register(resources -> resources.registerReloader(SkyboxResourceListener.SKYBOX_RELOAD_ID, new SkyboxResourceListener(skyboxManager)));
     }
 }

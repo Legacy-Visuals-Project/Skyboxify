@@ -87,11 +87,6 @@ public class SkyboxResourceListener implements SimpleResourceReloader<List<Skybo
     }
 
     @Override
-    public String getName() {
-        return SKYBOX_RELOAD_ID.toString();
-    }
-
-    @Override
     public List<Skybox> reloadResources(final ResourceManager manager) {
         final List<Skybox> skyboxes = new ArrayList<>();
         manager.getResourcePacks().forEach(pack -> this.parseSkyboxesInPack(pack, skyboxes));

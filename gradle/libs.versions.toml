@@ -1,6 +1,6 @@
 [versions]
-kotlin-jvm = "2.3.10"
-loom = "1.18.+"
+kotlin-jvm = "2.5.0"
+loom = "1.19.+"
 spotless = "8.2.1"
 publishing = "2.2.0"
 blossom = "1.3.2"

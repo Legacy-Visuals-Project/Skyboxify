@@ -144,12 +144,27 @@ public record Id(String namespace, String path) implements NamespacedIdentifier,
     }
 
     @Override
+    public NamespacedIdentifier namespaced(final String namespace) {
+        throw new UnsupportedOperationException();
+    }
+
+    @Override
     public NamespacedIdentifier prefixed(final String prefix) {
         throw new UnsupportedOperationException();
     }
 
     @Override
     public NamespacedIdentifier suffixed(final String suffix) {
+        throw new UnsupportedOperationException();
+    }
+
+    @Override
+    public NamespacedIdentifier subidentifier(final int beginIndex) {
+        throw new UnsupportedOperationException();
+    }
+
+    @Override
+    public NamespacedIdentifier subidentifier(final int beginIndex, final int endIndex) {
         throw new UnsupportedOperationException();
     }
 

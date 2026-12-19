@@ -12,10 +12,16 @@
 	"icon": "assets/${id}/icon.png",
 	"license": "${license}",
 	"environment": "client",
-	"mixins": ["${id}.mixins.json"],
+	"mixins": [
+		"${id}.mixins.json"
+	],
 	"entrypoints": {
-		"client": ["btw.lowercase.skyboxify.SkyboxifyClient"],
-		"modmenu": ["btw.lowercase.skyboxify.config.ModMenuIntegration"]
+		"client": [
+			"btw.lowercase.skyboxify.SkyboxifyClient"
+		],
+		"modmenu": [
+			"btw.lowercase.skyboxify.config.ModMenuIntegration"
+		]
 	},
 	"depends": {
 		"fabricloader": ">=${fabric_loader_version}",

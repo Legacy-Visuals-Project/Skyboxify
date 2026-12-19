@@ -26,22 +26,14 @@ package btw.lowercase.skyboxify;
 import btw.lowercase.skyboxify.api.SkyboxifyApi;
 import btw.lowercase.skyboxify.api.SkyboxifyImpl;
 import btw.lowercase.skyboxify.config.SkyboxifyConfig;
-import btw.lowercase.skyboxify.events.SkyEvents;
+import btw.lowercase.skyboxify.skybox.SkyEvents;
 import btw.lowercase.skyboxify.skybox.SkyboxManager;
 import btw.lowercase.skyboxify.utils.CommonUtils;
 import btw.lowercase.skyboxify.utils.Id;
 import net.minecraft.client.render.platform.GlStateManager;
-import net.minecraft.world.biome.Biome;
 import net.ornithemc.osl.lifecycle.api.client.ClientWorldEvents;
-import org.visuals.legacy.lightconfig.lib.v1.events.EventManager;
 
 public final class Skyboxify {
-    private static final EventManager globalEventManager = new EventManager();
-
-    public static EventManager eventManager() {
-        return globalEventManager;
-    }
-
     public static Id locationOrNull(final String path) {
         return Id.fromNamespaceAndPath(SkyboxifyInfo.MOD_ID, path);
     }
@@ -54,62 +46,56 @@ public final class Skyboxify {
         final SkyboxifyConfig config = impl.getConfig();
         ClientWorldEvents.TICK_END.register(skyboxManager::tick);
 
-        globalEventManager.listen(SkyEvents.Disc.class, event -> {
-            if (config.enabled.isEnabled() && !config.renderSky.isEnabled()) {
-                event.setCancelled(true);
-            }
-        });
+        SkyEvents.SKY_DISC.register(it -> !config.enabled.isEnabled() || config.renderSky.isEnabled());
 
-        globalEventManager.listen(SkyEvents.Celestial.class, event -> {
+        SkyEvents.CELESTIAL.register(type -> {
             if (config.enabled.isEnabled()) {
-                final SkyEvents.Celestial.Type type = event.getType();
-                if (!config.renderSunMoon.isEnabled() && (type == SkyEvents.Celestial.Type.SUN || type == SkyEvents.Celestial.Type.MOON)) {
-                    event.setCancelled(true);
+                if (!config.renderSunMoon.isEnabled() && (type == SkyEvents.CelestialType.SUN || type == SkyEvents.CelestialType.MOON)) {
+                    return false;
                 }
 
-                if (skyboxManager.isEnabled() && type == SkyEvents.Celestial.Type.STARS) {
-                    if (config.renderStars.isEnabled()) {
-                        return;
-                    }
-
-                    event.setCancelled(true);
+                if (skyboxManager.isEnabled() && type == SkyEvents.CelestialType.STARS) {
+                    return config.renderStars.isEnabled();
                 }
             }
+
+            return true;
         });
 
-        globalEventManager.listen(SkyEvents.Extraction.class, event -> {
+        SkyEvents.EXTRACTION.register((renderer, level, tickDelta) -> {
             if (skyboxManager.isEnabled()) {
                 final int dimensionId =
-                    //? >=1.12.2 {
-                    event.world().dimension.getType().getId();
-                    //? } else {
-                    /*event.world().dimension.getId();
-                     *///? }
-                final float delta = dimensionId == CommonUtils.END ? 0.0F : event.tickDelta();
-                skyboxManager.extractSkyboxes(event.skyFeatureRenderer(), event.world(), delta);
+                        //? >=1.12.2 {
+                        level.dimension.getType().getId();
+                //?} else {
+                /*level.dimension.getId();
+                 *///?}
+                skyboxManager.extract(renderer, level, dimensionId == CommonUtils.END ? 0.0F : tickDelta);
             }
         });
 
-        globalEventManager.listen(SkyEvents.EndSky.After.class, event -> {
+        SkyEvents.END_SKY_AFTER.register((renderer) -> {
             if (skyboxManager.isEnabled()) {
-                event.skyFeatureRenderer().endFrame();
+                renderer.endFrame();
 
                 // Restore
                 GlStateManager.depthMask(true);
             }
         });
 
-        globalEventManager.listen(SkyEvents.SunMoonStars.class, event -> {
-            if (impl.getSkyboxManager().isEnabled()) {
-                event.skyFeatureRenderer().endFrame();
-                if (event.isInNether()) {
-                    event.setCancelled(true);
+        SkyEvents.SUN_MOON_STARS.register((renderer, isInNether) -> {
+            if (skyboxManager.isEnabled()) {
+                renderer.endFrame();
+                if (isInNether) {
+                    return false;
+                } else {
+                    // Restore
+                    GlStateManager.enableBlend();
+                    GlStateManager.depthMask(false);
                 }
-
-                // Restore
-                GlStateManager.enableBlend();
-                GlStateManager.depthMask(false);
             }
+
+            return true;
         });
     }
 }

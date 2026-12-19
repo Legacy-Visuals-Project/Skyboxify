@@ -26,7 +26,7 @@ package btw.lowercase.skyboxify.skybox.impl;
 import btw.lowercase.skyboxify.skybox.impl.components.*;
 import btw.lowercase.skyboxify.skybox.renderer.Geometry;
 import btw.lowercase.skyboxify.skybox.renderer.RenderUniforms;
-import btw.lowercase.skyboxify.skybox.renderer.SkyFeatureRenderer;
+import btw.lowercase.skyboxify.skybox.renderer.SkyExtractor;
 import btw.lowercase.skyboxify.utils.CommonUtils;
 import btw.lowercase.skyboxify.utils.Id;
 import btw.lowercase.skyboxify.utils.ParserCodecs;
@@ -104,30 +104,35 @@ public class SkyLayer {
     }
 
     public void extractRenderState(
-            final SkyFeatureRenderer skyFeatureRenderer,
+            final SkyExtractor extractor,
             final ClientWorld world,
-            final Matrix4f modelViewMatrix,
             final int clampedTimeOfDay,
             final float skyAngle,
             final float rainLevel,
             final float thunderLevel
     ) {
-        final float weatherAlpha = this.weather.getAlpha(rainLevel, thunderLevel);
-        final float fadeAlpha = this.fade.getAlpha(clampedTimeOfDay);
-        final float finalAlpha = Math.clamp(this.alpha * weatherAlpha * fadeAlpha, 0.0F, 1.0F);
+        final float finalAlpha = this.getFinalAlpha(clampedTimeOfDay, rainLevel, thunderLevel);
         if (finalAlpha >= MIN_ALPHA_ALLOWED) {
+            final Matrix4f rotationMatrix = new Matrix4f();
+            CommonUtils.rotate(rotationMatrix, CommonUtils.Y_AXIS, -90.0F);
             if (this.rotate) {
-                CommonUtils.rotate(modelViewMatrix, this.axis, this.getAngle(world, skyAngle));
+                CommonUtils.rotate(rotationMatrix, this.axis, this.getAngle(world, skyAngle));
             }
 
-            final SkyFeatureRenderer.Pipeline pipeline = new SkyFeatureRenderer.Pipeline(this.blend.getBlendFunction());
-            final RenderUniforms uniforms = new RenderUniforms(modelViewMatrix, this.blend.getShaderColor(finalAlpha));
-            skyFeatureRenderer.submit(pipeline, Geometry.DEFAULT, uniforms, this.texture);
+            final SkyExtractor.Pipeline pipeline = new SkyExtractor.Pipeline(this.blend.getBlendFunction());
+            final RenderUniforms uniforms = new RenderUniforms(rotationMatrix, this.blend.getShaderColor(finalAlpha));
+            extractor.submit(pipeline, Geometry.DEFAULT, uniforms, this.texture);
         }
     }
 
     public void tick(final Skybox skybox, final ClientWorld world) {
         this.alpha = skybox.isActive() ? this.getPositionBrightness(world) : -1.0F;
+    }
+
+    private float getFinalAlpha(final int clampedTimeOfDay, final float rainLevel, final float thunderLevel) {
+        final float weatherAlpha = this.weather.getAlpha(rainLevel, thunderLevel);
+        final float fadeAlpha = this.fade.getAlpha(clampedTimeOfDay);
+        return Math.clamp(this.alpha * weatherAlpha * fadeAlpha, 0.0F, 1.0F);
     }
 
     private boolean getConditionCheck(final ClientWorld world) {
